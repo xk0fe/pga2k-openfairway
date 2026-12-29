@@ -20,7 +20,7 @@ namespace OpenFairway.Mods;
 ///    the golfer is left alone.
 /// Nothing here grants currency, items or passes: the local player starts as the game's default golfer.
 /// </summary>
-public sealed unsafe class OfflineCareer : IFairwayMod
+public sealed unsafe partial class OfflineCareer : IFairwayMod
 {
     // "commonStorage" is the prefix of the game's general-purpose local document storage.
     private const string LocalUserId = "commonStorageOpenFairway";
@@ -201,6 +201,7 @@ public sealed unsafe class OfflineCareer : IFairwayMod
             }
             Prepare();
             if (_ctx.Game.Id == "pga2k21") MatchLocalCourses();
+            if (_ctx.Game.Id == "pga2k25") CheckRoundResume();
             if (DateTime.UtcNow >= _nextSave) SavePlayer("periodic");
         }
         catch (Exception e)

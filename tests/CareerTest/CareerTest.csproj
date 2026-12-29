@@ -7,5 +7,7 @@
   <ItemGroup>
     <Compile Include="../../mods/OfflineProgression/LocalProgress.cs" />
     <Compile Include="../../mods/TheClimb/State.cs" />
+    <Compile Include="../../mods/TheClimb/ShiftStats.cs" />
+    <Compile Include="../../mods/OfflineCareer/RoundResume.cs" />
   </ItemGroup>
 </Project>

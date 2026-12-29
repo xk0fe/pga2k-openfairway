@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 - 2026-12-29
+
+- In 2K25 MyCAREER, ignore an old checkpoint when the same golfer's event record has already counted that round.
+  This addresses Q-School continuing on the previous round's final hole. Keep legitimate mid-round resumes.
+- Play The Climb's jobs on the week's native course with your golfer. Calibrate carry distances, test three clubs
+  or demonstrate a green in regulation. A live HUD tracks progress, and the wage is paid once when the goal is met.
+- Quick Shift and the separate Test Your Bag challenge remain available. Existing job IDs and career saves carry over.
+
 ## 0.7.0 - 2026-12-29
 
 ### PGA TOUR 2K21

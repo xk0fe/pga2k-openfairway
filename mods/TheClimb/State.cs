@@ -220,9 +220,9 @@ public static class Rules
 
     public static readonly JobInfo[] Jobs =
     {
-        new("range", "Range ball picker", 90, 0),
-        new("shop", "Pro shop assistant", 140, 10),
-        new("coach", "Junior coaching assistant", 210, 30),
+        new("range", "Range technician", 90, 0),
+        new("shop", "Pro shop club tester", 140, 10),
+        new("coach", "Short game coach", 210, 30),
     };
 
     public static readonly SponsorInfo[] Sponsors =

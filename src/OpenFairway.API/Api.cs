@@ -116,6 +116,10 @@ public interface IUiScreen
     /// the screen you leave undrawn. Set before <see cref="Open"/>.</summary>
     bool HideGameUi { get; set; }
 
+    /// <summary>Draw a read-only HUD without taking focus, hiding game UI or blocking play.
+    /// Set before Open. Changes while open take effect on the next Open.</summary>
+    bool Overlay { get; set; }
+
     bool IsOpen { get; }
     void Open();
     void Close();

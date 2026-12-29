@@ -8,6 +8,32 @@ static void Check(bool ok, string message)
     if (!ok) throw new InvalidOperationException(message);
 }
 
+var lastHole = new RoundResume("school", 0, "local", 0, "first");
+bool Obsolete(RoundResume card, bool recorded = true, int completed = 1, bool finished = false) =>
+    card.SupersededBy("school", 0, "local", 2, completed, finished, recorded, "first");
+Check(Obsolete(lastHole), "Q-School R2 must ignore the previous R1 checkpoint");
+Check(!Obsolete(lastHole with { Round = 1 }), "Resume R2 on its own hole");
+Check(!Obsolete(lastHole with { User = "other" }) && !Obsolete(lastHole with { Season = "last" })
+    && !Obsolete(lastHole with { Event = 1 }), "Unrelated career");
+Check(!Obsolete(lastHole with { Id = "different" }) && !Obsolete(lastHole with { Id = null }), "Unknown checkpoint");
+Check(!Obsolete(lastHole, false) && !Obsolete(lastHole, completed: 0), "Genuine mid-round resume");
+Check(!Obsolete(lastHole, completed: 2) && !Obsolete(lastHole, finished: true), "Final round and playoff");
+
+Check(ShiftStats.OnCourse("lonegrove", "staticViewlonegrove") && ShiftStats.OnCourse("lonegrove", "lonegrove")
+    && !ShiftStats.OnCourse("grove", "staticViewlonegrove"), "Native course identifiers");
+var shift = new ShiftStats();
+shift.Shot(0, 1, 110, false);
+shift.Shot(3, 2, 50, false);
+shift.Shot(0, 3, 70, true);
+shift.Hole(true, true);
+Check(!shift.Progress("range").Done && !shift.Progress("shop").Done && !shift.Progress("coach").Done, "Skip penalties, partners and simulation");
+shift.Shot(0, 1, 40, false);
+shift.Shot(0, 2, 4, false);
+Check(shift.Progress("range").Done && !shift.Progress("shop").Done, "Measure carry and distinct clubs");
+shift.Shot(0, 3, 0, false);
+shift.Hole(true, false);
+Check(shift.Progress("shop").Done && shift.Progress("coach").Done, "Putter and green in regulation");
+
 var folder = Directory.CreateTempSubdirectory("OpenFairwayCareer-");
 try
 {
@@ -43,6 +69,6 @@ try
     state.Save(career);
     state = CareerState.Load(career);
     Check(state.Rating() == before + 1 && state.RangeBest == 10, "Equipment and high score");
-    Console.WriteLine("Career, range and local XP tests passed.");
+    Console.WriteLine("Career, checkpoint, native shift, range and local XP tests passed.");
 }
 finally { folder.Delete(true); }

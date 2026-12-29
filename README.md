@@ -49,16 +49,23 @@ Choose **GAME** in the launcher to switch editions or add a game you install lat
 
 ### The Climb
 
-![Junior coaching on the 2K21 practice grounds](docs/images/practice-grounds.png)
+Choose **Work a Shift → Play Shift** in the clubhouse and start a new solo Stroke round on the
+selected course. You play as your in-game golfer with your usual controls. Change jobs in **Team & Sponsors**
+as your reputation grows.
 
-Choose **Work a Shift → Play Shift** in the clubhouse. Collect balls, bring club boxes to golfers or
-help juniors practice their swings. Change jobs under **Team & Sponsors** as your reputation grows.
-Move with WASD or the left stick, interact with Space or A, then clock out at the counter.
-Esc or B leaves without spending a day. **Quick Shift** keeps the original instant option.
+| Job | Goal |
+|---|---|
+| Range technician | Carry two shots at least 20 yards each. |
+| Pro shop club tester | Play shots with three different clubs. The putter counts. |
+| Short game coach | Reach a green in regulation. |
+
+The shift panel tracks your shots. When it says **Shift Complete**, the wage is saved and one day is spent.
+Continue playing or exit the round through the game's pause menu. Leaving before you reach the goal costs
+nothing. **Quick Shift** remains available, including while a tournament round is pending.
 
 The **Pro Shop** sells original Kestrel Works, Copperline and Northstar Pro equipment. In 2K21 and 2K23
 you can also claim each tier for free at 1,200, 4,800 and 12,000 local equipment XP. Use **Test Your Bag**
-to play a four-shot target game. Aim with A/D or the stick, hold Space or A to move the gold spot and
+to play a separate four-shot target game on the stylized practice range. Aim with A/D or the stick, hold Space or A to move the gold spot and
 release to hit. Better clubs give you more time to line up a shot. Better balls give you a wider scoring margin.
 Gear also adds to your simulation rating. Native rounds use the game's own bag.
 

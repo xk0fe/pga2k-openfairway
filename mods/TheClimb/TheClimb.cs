@@ -89,6 +89,7 @@ public sealed partial class TheClimb : IFairwayMod
 
     private void Open()
     {
+        EndCourseShift();
         _ctx.Actions.Invoke("progress.read");
         _page = Page.Hub;
         _modals.Clear();
@@ -159,6 +160,7 @@ public sealed partial class TheClimb : IFairwayMod
 
     private void Tick()
     {
+        if (_courseShift != null) { TickCourseShift(); return; }
         if (_shift != null) { PlayShift(); return; }
         TickToasts();
         if (_state.Pending == null || _ctx.MainThread.Frame % 45 != 0) return;

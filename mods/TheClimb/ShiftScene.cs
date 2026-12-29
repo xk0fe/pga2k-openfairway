@@ -16,8 +16,7 @@ internal sealed unsafe class ShiftScene : IDisposable
     private IntPtr _root, _stage, _shader;
     private IntPtr _colliderClass;
     private bool _unlit;
-    internal IntPtr Player, Left, Right, Marker, Parcel, Ball;
-    internal readonly List<IntPtr> Targets = new();
+    internal IntPtr Player, Marker, Ball;
     internal readonly List<IntPtr> Clubs = new();
     internal IntPtr Aim, Rings, Caddy;
     private const int Layer = 28;
@@ -122,7 +121,6 @@ internal sealed unsafe class ShiftScene : IDisposable
             var hip = Place(Empty(), body, new(side * .15f, .73f, 0));
             Part(3, hip, new(0, -.32f, 0), new(.22f, .62f, .25f), Ink);
             Part(3, hip, new(0, -.63f, .06f), new(.24f, .16f, .4f), White);
-            if (player) { if (side < 0) Left = hip; else Right = hip; }
         }
         if (!player) Turn(body, MathF.PI);
         return body;
@@ -157,7 +155,7 @@ internal sealed unsafe class ShiftScene : IDisposable
         Caddy = Person(new(-2,0,-5), Coral, 0x854831);
     }
 
-    internal void Build(string job, Vector2[] stops, string game)
+    internal void Build(string game)
     {
         // The HDRP menu cameras do not light Standard materials. Use an unlit,
         // depth-writing pass there so the stage needs no changes to the host lights.
@@ -201,30 +199,6 @@ internal sealed unsafe class ShiftScene : IDisposable
         Box(new(0,.52f,5.9f), new(4,1,1), Wood);
         Box(new(0,1.05f,5.9f), new(4.2f,.1f,1.1f), White);
         Person(new(0,0,6.8f), Coral, 0xA76748);
-        for (int i = 0; i < stops.Length; i++)
-        {
-            var p = new Vector3(stops[i].X,0,stops[i].Y);
-            if (job == "practice") break;
-            if (job == "range")
-            {
-                Shadow(p.X, p.Z, .85f);
-                Targets.Add(Part(0, _stage, p + new Vector3(0,.32f,0), new(.62f), White));
-            }
-            else
-            {
-                Box(p + new Vector3(0,.015f,0), new(2,.03f,1.2f), Spruce);
-                Targets.Add(Person(p, i % 2 == 0 ? Coral : 0x3979CC, i == 0 ? 0x854831 : 0xE5A471));
-                if (job == "coach")
-                {
-                    Clubs.Add(Club(Targets[i], i + 1, 1));
-                    Turn(Targets[i], 0);
-                    var flag = p + new Vector3(0,0,5);
-                    Part(2, _stage, flag + new Vector3(0,.04f,0), new(2,.02f,2), 0xAACF66);
-                    Box(flag + new Vector3(0,1,0), new(.06f,2,.06f), White);
-                    Box(flag + new Vector3(.35f,1.8f,0), new(.68f,.44f,.07f), Coral);
-                }
-            }
-        }
         // Painted practice lines, distance markers and a split rail fence.
         foreach (var side in new[] { -1, 1 })
         {
@@ -248,7 +222,6 @@ internal sealed unsafe class ShiftScene : IDisposable
         }
         Player = Person(new(0,0,-4), 0x177797, 0xC47A51, true);
         Marker = Part(2, _stage, new(0,.06f,0), new(1.5f,.018f,1.5f), Gold);
-        Parcel = Part(3, Player, new(0,-10,0), new(.66f,.45f,.42f), Gold);
         Ball = Part(0, _stage, new(0,-10,0), new(.34f), White);
     }
 

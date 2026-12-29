@@ -103,6 +103,8 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
     public Action? OnBack { get; set; }
     public bool IsOpen { get; private set; }
     public bool HideGameUi { get; set; }
+    public bool Overlay { get; set; }
+    internal bool IsOverlay { get; private set; }
     public bool Entering { get; private set; }
 
     public void Open()
@@ -120,8 +122,10 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
         _lastMouseX = -1;
         _testHover = null;
         _hoverNotified = (-1, -1, -1, -1);
-        _kit.BlockGameInput(true);
+        IsOverlay = Overlay;
         _kit.Register(this);
+        if (IsOverlay) return;
+        _kit.BlockGameInput(true);
         if (HideGameUi) _kit.ShowGameCanvases(false, _canvasObject);
         Top = this;
     }
@@ -132,8 +136,11 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
         IsOpen = false;
         if (Top == this) Top = null;
         _kit.Unregister(this);
-        _kit.BlockGameInput(false);
-        _kit.ShowGameCanvases(true, IntPtr.Zero);
+        if (!IsOverlay)
+        {
+            _kit.BlockGameInput(false);
+            _kit.ShowGameCanvases(true, IntPtr.Zero);
+        }
         _oldPages.Clear();
         _entrances.Clear();
         _tweens.Clear();
@@ -228,6 +235,7 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
         AnimateTweens(now);
         AnimateDrifts(now);
         AnimatePulses(now);
+        if (IsOverlay) return;
         HandleInput(now);
         if (!IsOpen) return;
         AnimateHover(elapsed);
@@ -1431,7 +1439,7 @@ internal sealed unsafe class UiToolkit
     public void BlockGameInput(bool block)
     {
         if (_setBlockAllInput == IntPtr.Zero) return;
-        if (!block && _open.Count > 0) return; // another custom screen is still open
+        if (!block && _open.Exists(s => !s.IsOverlay)) return; // another custom screen is still open
         byte value = block ? (byte)1 : (byte)0;
         try { _rt.Invoke(_setBlockAllInput, IntPtr.Zero, (IntPtr)(&value)); }
         catch (Exception e) { Log.Warn("Could not change the game's input block: " + e.Message); }

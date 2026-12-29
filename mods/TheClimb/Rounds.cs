@@ -21,7 +21,7 @@ public sealed record RoundResult(string Id, string Course, IReadOnlyList<(int Pa
 /// Reads the game's own live scorecards. A round the player finishes in the game shows up here with its course,
 /// and each hole's par and score, which is all a tournament result needs.
 /// </summary>
-public sealed class RoundWatcher
+public sealed partial class RoundWatcher
 {
     private readonly IGameRuntime _rt;
     private IntPtr _scorecards, _getScorecards, _user, _userId;
