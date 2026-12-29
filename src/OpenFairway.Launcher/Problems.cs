@@ -28,7 +28,7 @@ namespace OpenFairway.Launcher
         public static Problem LoaderMissing() => new Problem
         {
             Id = "loader-missing", Title = "The loader is missing",
-            Body = "version.dll is gone from the game folder, usually taken by antivirus. Restore it from Protection history, or run the installer again.",
+            Body = "The loader DLL is missing from the game folder, usually taken by antivirus. Restore it from Protection history, or run the installer again.",
         };
 
         public static Problem CoreMissing() => new Problem
@@ -40,7 +40,7 @@ namespace OpenFairway.Launcher
         public static Problem OtherLoader() => new Problem
         {
             Id = "other-loader", Title = "Another mod loader is installed",
-            Body = "winhttp.dll in the game folder belongs to another loader, and two cannot run together. Remove it, then press Retry.",
+            Body = "A second DLL in the game folder belongs to another loader, and two cannot run together. Remove it, then press Retry.",
         };
 
         public static Problem AddGameFailed(GameEdition game, string why) => new Problem
@@ -81,7 +81,7 @@ namespace OpenFairway.Launcher
         public static Problem NotLoaded() => new Problem
         {
             Id = "not-loaded", Badge = "NOT LOADED", Title = "OpenFairway did not load",
-            Body = "The game started without it. Antivirus that blocks version.dll is the usual cause. Close the game, allow the file, then press Retry.",
+            Body = "The game started without it. Antivirus that blocks the loader DLL is the usual cause. Close the game, allow the file, then press Retry.",
             Actions = new[] { Act.Retry, Act.OpenLogs, Act.CopyDetails },
         };
 

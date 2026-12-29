@@ -55,8 +55,11 @@ public sealed unsafe class OfflineCareer : IFairwayMod
         _rt = ctx.Runtime;
         ctx.Actions.Register("career.open", OpenCareer);
         ctx.Actions.Register("player.open", OpenPlayer);
-        ctx.Actions.Register("player.addxp", AddXp);
-        ctx.Actions.Register("player.addequipmentxp", AddEquipmentXp);
+        if (!OwnsGolfer)
+        {
+            ctx.Actions.Register("player.addxp", AddXp);
+            ctx.Actions.Register("player.addequipmentxp", AddEquipmentXp);
+        }
         ctx.MainThread.Update += Tick;
         ctx.MainThread.Quitting += () => SavePlayer("on exit");
     }
@@ -80,11 +83,11 @@ public sealed unsafe class OfflineCareer : IFairwayMod
         return true;
     }
 
-    /// <summary>PGA TOUR 2K23 keeps its golfer offline by itself (its MyPLAYER works offline as it is).</summary>
-    private bool OwnsGolfer => _ctx.Game.Id == Pga2K23;
+    /// <summary>2K21 and 2K23 keep their own local golfer.</summary>
+    private bool OwnsGolfer => _ctx.Game.Id is Pga2K23 or "pga2k21";
 
-    /// <summary>The main-menu panel whose CareerHome starts the career: MyCAREER's own tab in 2K23, PLAY in 2K25.</summary>
-    private string CareerPanel => _ctx.Game.Id == Pga2K23 ? "MainMenuPGA" : "MainMenuPlayNow";
+    /// <summary>The main-menu panel whose CareerHome starts the career: PGA TOUR in 2K21 and MyCAREER in 2K23, PLAY in 2K25.</summary>
+    private string CareerPanel => OwnsGolfer ? "MainMenuPGA" : "MainMenuPlayNow";
 
     // ---- entry points ---------------------------------------------------------------------------------------
 
@@ -197,12 +200,58 @@ public sealed unsafe class OfflineCareer : IFairwayMod
                 _ctx.Log.Info("Career is open; the game is back in its offline mode.");
             }
             Prepare();
+            if (_ctx.Game.Id == "pga2k21") MatchLocalCourses();
             if (DateTime.UtcNow >= _nextSave) SavePlayer("periodic");
         }
         catch (Exception e)
         {
             _broken = true;
             _ctx.Log.Error("Offline career stopped after an error: " + e);
+        }
+    }
+
+    private IntPtr _lastSeasonScreen;
+
+    // 2K21's season templates refer to tournament variants (id-generic). Local storage only
+    // contains the base course. Resolve the schedule before the difficulty screen starts play.
+    private void MatchLocalCourses()
+    {
+        var page = _ctx.Ui.IdleScreen;
+        if (page is not ("ProTourOverview" or "ProTourDifficultySelect" or "ProTourHome"))
+        {
+            _lastSeasonScreen = IntPtr.Zero;
+            return;
+        }
+        IntPtr Read(IntPtr obj, string name) => obj == IntPtr.Zero ? IntPtr.Zero :
+            _rt.GetField<IntPtr>(obj, _rt.GetClass(obj), name);
+        var containers = _rt.FindObjectsOfType(_screens);
+        if (containers.Length == 0 || _ctx.Ui.Courses.All.Count == 0) return;
+        var screen = Read(containers[0], "currentScreen");
+        if (screen == IntPtr.Zero || screen == _lastSeasonScreen || _rt.ReadString(Read(screen, "name")) != page) return;
+        var controller = Read(screen, "controller");
+        var season = page == "ProTourOverview" ? Read(controller, "season")
+            : Read(Read(Read(controller, "career"), "activeSeason"), "_season");
+        var events = Read(season, "events");
+        if (events == IntPtr.Zero) return;
+        var count = _rt.GetField<int>(events, _rt.GetClass(events), "_size");
+        var entries = _rt.ReadArray(Read(events, "_items"));
+        if (count <= 0 || count > entries.Length) return;
+        for (var i = 0; i < count; i++)
+        {
+            ResolveCourse(entries[i]);
+            ResolveCourse(Read(entries[i], "altEvent"));
+        }
+        _lastSeasonScreen = screen;
+
+        void ResolveCourse(IntPtr entry)
+        {
+            const string suffix = "-generic";
+            var id = _rt.ReadString(Read(entry, "courseId"));
+            if (id == null || !id.EndsWith(suffix, StringComparison.Ordinal)) return;
+            var course = _ctx.Ui.Courses.Find(id[..^suffix.Length]);
+            if (course == null) return;
+            _rt.SetReference(entry, "courseId", _rt.NewString(course.Id));
+            _ctx.Log.Info("Using local course for " + course.Name);
         }
     }
 

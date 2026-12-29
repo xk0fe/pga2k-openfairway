@@ -10,7 +10,7 @@ shot(){ c "shot $(cygpath -m "$OF_REPO/shots")/$1.png" >/dev/null; sleep 1; }
 dismiss(){ local P TOP D i; P=$(first "@HB.Golf|MVC|PopupContainer"); for i in 1 2 3 4 5; do TOP=$(field $P topPopup); [ -z "$TOP" ] || [ "$TOP" = "null" ] && break; D=$(c "tree $TOP 3" | grep -m1 "onCancel = delegate" | awk '{print $4}'); [ -z "$D" ] && break; c "invoke $D" >/dev/null; sleep 2; done; }
 # click delegate of a tile/row model
 tileaction(){ local LD A; LD=$(c "tree $1 3" | grep -A1 "\[MVC.Bindings+OnClick\]" | tail -1 | awk '{print $1}'); A=$(field $LD data); c "peek $A 12" | grep -E "System\.Action(<.*>)?$" | head -1 | awk '{print $2, $NF}'; }
-alive(){ tasklist | grep -oE "^PGATOUR2K2[0-9]\.exe" | head -1; }
+alive(){ tasklist | grep -ioE "^(PGATOUR2K2[0-9]|golf)\.exe" | head -1; }
 # current screen helpers
 screen(){ local SC; SC=$(first "@HB.Golf|MVC|ScreenContainer"); field $SC currentScreen; }
 stack(){ c "list $(c "statics @HB.Golf|MVC|ScreenContainer" | grep screenStack | awk '{print $(NF-1)}')" | grep -oE '"[^"]+"' | tr '\n' ' '; echo; }

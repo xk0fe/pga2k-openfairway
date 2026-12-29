@@ -1109,7 +1109,7 @@ internal sealed unsafe class UiToolkit
         var input = _rt.FindClass("HB.Golf", "InputLib", "GameInput");
         _spriteClass = _rt.FindClass(core, unity, "Sprite");
         _texture2DClass = _rt.FindClass(core, unity, "Texture2D");
-        _mvcTextClass = _rt.FindClass("HB.Golf", "MVC", "MVCText");
+        _mvcTextClass = CurrentGame.Profile?.Menu.Style == MenuStyle.Carousel ? text : _rt.FindClass("HB.Golf", "MVC", "MVCText");
         _canvasClass = canvas;
         if (new[] { gameObject, transform, rectTransform, unityObject, component, behaviour, texture, resources, canvas, canvasGroup, graphic, image, text, rawImage,
                     screen, _spriteClass, _texture2DClass, _mvcTextClass }.AsSpan().Contains(IntPtr.Zero))

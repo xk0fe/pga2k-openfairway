@@ -48,8 +48,18 @@ public sealed partial class TheClimb : IFairwayMod
         _screen.Render = Draw;
         _screen.OnBack = Back;
         ctx.Actions.Register("climb.open", Open);
+        ctx.Actions.Register("climb.progress", payload =>
+        {
+            var values = payload.Split(',');
+            if (DebugMode || values.Length != 2 || !int.TryParse(values[0], out var player)
+                || !int.TryParse(values[1], out var gear)) return;
+            _golferXp = player;
+            _gearXp = gear;
+            if (_screen.IsOpen && _page == Page.ProShop) _screen.Invalidate();
+        });
         RegisterDebugTools(ctx);
         ctx.MainThread.Update += Tick;
+        ctx.MainThread.Quitting += () => _shift?.Scene.Dispose();
     }
 
     private TierInfo Tier => Rules.Tiers[_state.Tier];
@@ -79,6 +89,7 @@ public sealed partial class TheClimb : IFairwayMod
 
     private void Open()
     {
+        _ctx.Actions.Invoke("progress.read");
         _page = Page.Hub;
         _modals.Clear();
         _screen.Open();
@@ -148,6 +159,7 @@ public sealed partial class TheClimb : IFairwayMod
 
     private void Tick()
     {
+        if (_shift != null) { PlayShift(); return; }
         TickToasts();
         if (_state.Pending == null || _ctx.MainThread.Frame % 45 != 0) return;
         try
@@ -155,7 +167,7 @@ public sealed partial class TheClimb : IFairwayMod
             _finished ??= _rounds.FindFinished(_state.Pending.KnownScorecards);
             if (_finished == null || _screen.IsOpen) return;
             // After a round the game returns to its match screen; step back to the main menu from there.
-            if (_ctx.Ui.IdleScreen == "LocalQuickplay") { _ctx.Ui.BackOut(); return; }
+            if (_ctx.Ui.IdleScreen is "LocalQuickplay" or "LocalMatchMenu") { _ctx.Ui.BackOut(); return; }
             if (_ctx.Ui.MainMenuReady)
             {
                 var round = _finished;
@@ -335,7 +347,7 @@ public sealed partial class TheClimb : IFairwayMod
         // Training also feeds the golfer you actually play with, through the game's own experience system.
         var experience = 40 + 20 * _state.Facility("studio");
         var granted = GrantPlayerXp(experience);
-        Toast($"{attribute.Name.ToUpperInvariant()} +{gain}" + (granted ? $"   MyPLAYER +{experience} XP" : ""));
+        Toast($"{attribute.Name.ToUpperInvariant()} +{gain}" + (granted ? $"   Golfer +{experience} XP" : ""));
         Changed();
     }
 
@@ -504,11 +516,14 @@ public sealed partial class TheClimb : IFairwayMod
         Changed();
     }
 
+    private int _gearXp, _golferXp;
+    private int Price(int tier) => Rules.GearPrice(tier, _gearXp);
+
     private void UpgradeGear(NamedItem item)
     {
         var tier = _state.GearTier(item.Key);
         if (tier >= Rules.GearTiers.Length - 1) return;
-        var cost = Rules.GearCosts[tier + 1];
+        var cost = Price(tier + 1);
         if (_state.Money < cost) { Tell("NOT ENOUGH MONEY", $"That costs ${cost:N0} and you have ${_state.Money:N0}."); return; }
         _state.Money -= cost;
         _state.Gear[item.Key] = tier + 1;

@@ -24,5 +24,7 @@ jobs:
             dotnet build $project.FullName -c Release -o "build/$($project.Directory.Parent.Name)/$($project.BaseName)" --nologo
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+      - name: Career and progression test
+        run: dotnet run --project tests/CareerTest -c Release
       - name: Offline guard test
         run: dotnet run --project tests/OfflineGuardTest -c Release

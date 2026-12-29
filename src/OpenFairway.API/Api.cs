@@ -53,7 +53,7 @@ public interface IModContext
 /// <summary>The game OpenFairway is running in.</summary>
 public sealed class GameInfo
 {
-    /// <summary>"pga2k25" or "pga2k23": the names mod.json's "games" list uses.</summary>
+    /// <summary>"pga2k25", "pga2k23" or "pga2k21": the names mod.json's "games" list uses.</summary>
     public required string Id { get; init; }
 
     /// <summary>The game's name, e.g. "PGA TOUR 2K25".</summary>
@@ -97,7 +97,7 @@ public interface IGameUi
     /// <summary>Creates a full custom screen that you draw yourself, in the game's fonts. Open it from the main menu.</summary>
     IUiScreen CreateScreen();
 
-    /// <summary>The courses that ship with the game. In PGA TOUR 2K23 the game reads its list a moment after the main
+    /// <summary>The courses that ship with the game. In 2K21 and 2K23 the game reads its list a moment after the main
     /// menu first shows; until then the list is empty.</summary>
     ICourseCatalog Courses { get; }
 }
@@ -347,13 +347,13 @@ public interface IModManager
 }
 
 /// <summary>The main menu's tabs. In PGA TOUR 2K23, Home is the tab the menu opens on (MyPLAYER), Play is CASUAL,
-/// Compete is COMPETITIVE and Design is DESIGNER.</summary>
-public enum MenuTab { Home = 0, Play = 1, Compete = 2, Design = 3 }
+/// Compete is COMPETITIVE and Design is DESIGNER. 2K21 uses Player for MyPLAYER, Practice for training and Compete for PGA TOUR.</summary>
+public enum MenuTab { Home = 0, Play = 1, Compete = 2, Design = 3, Player, Practice }
 
 /// <summary>Tiles the game already has and that work offline. Not every game has every one: QuickPlay is LOCAL
-/// MATCH in PGA TOUR 2K23, Career is only in 2K25's menu and MyPlayer only in 2K23's. Topgolf is the local Topgolf
+/// MATCH in 2K21 and 2K23. Settings and Exit are available in 2K21. Topgolf is the local Topgolf
 /// match (LOCAL MATCH on the TOPGOLF tab). A tile the game does not have is left out.</summary>
-public enum GameTile { QuickPlay, Training, NewCourse, UnpublishedCourses, Career, MyPlayer, Topgolf }
+public enum GameTile { QuickPlay, Training, NewCourse, UnpublishedCourses, Career, MyPlayer, Topgolf, Settings, Exit }
 
 /// <summary>A tile on a main-menu tab: your own (label and action), or one of the game's via <see cref="Game"/>.</summary>
 public sealed class MenuTile

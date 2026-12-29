@@ -1,7 +1,7 @@
 <#
 Developer loop: quit the running game cleanly, copy the current build into the game folder, start it again
 through Steam with the loader on, and put it in a small window. Requires "DevConsole": true in config.json.
--GameId picks the game (pga2k25 or pga2k23); only the mods made for it are copied.
+-GameId picks the game (pga2k25, pga2k23 or pga2k21); only the mods made for it are copied.
 #>
 param([string]$GameId = 'pga2k25', [switch]$NoDeploy, [int]$Width = 1280, [int]$Height = 720)
 $ErrorActionPreference = 'Stop'
@@ -12,11 +12,15 @@ $process = $edition.executable
 $python = (Get-Command python).Source
 function Con { $old = $ErrorActionPreference; $ErrorActionPreference = 'SilentlyContinue'; try { & $python -I (Join-Path $repo 'tools\devcon.py') @args 2>$null } finally { $ErrorActionPreference = $old } }
 
-if (Get-Process $process -ErrorAction SilentlyContinue) {
+function Get-TargetGameProcess {
+    Get-Process $process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $game "$process.exe") }
+}
+
+if (Get-TargetGameProcess) {
     try { Con 'call @UnityEngine.CoreModule|UnityEngine|Application Quit 0 null' | Out-Null } catch { }
     $deadline = (Get-Date).AddSeconds(25)
-    while ((Get-Process $process -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
-    Get-Process $process -ErrorAction SilentlyContinue | Stop-Process -Force
+    while ((Get-TargetGameProcess) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    Get-TargetGameProcess | Stop-Process -Force
     Start-Sleep -Seconds 2
 }
 
@@ -54,6 +58,6 @@ while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 500
 }
 Start-Sleep -Seconds 1
-$p = Get-Process $process
+$p = Get-TargetGameProcess
 [void][DevWin]::MoveWindow($p.MainWindowHandle, 40, 40, $Width + 16, $Height + 39, $true)
 "windowed $(Get-Date -Format HH:mm:ss)"

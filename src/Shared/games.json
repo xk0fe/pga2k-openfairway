@@ -16,5 +16,15 @@
     "installDir": "PGA TOUR 2K23",
     "executable": "PGATOUR2K23",
     "officialHosts": ["tgc5pc.hb-studios.com", "tgc4pc.hb-studios.com"]
+  },
+  {
+    "id": "pga2k21",
+    "name": "PGA TOUR 2K21",
+    "short": "2K21",
+    "steamAppId": "1016120",
+    "installDir": "PGA TOUR 2K21",
+    "executable": "golf",
+    "useWinHttp": true,
+    "officialHosts": ["tgc4pc.hb-studios.com"]
   }
 ]

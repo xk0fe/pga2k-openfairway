@@ -1,8 +1,7 @@
 <p align="center"><img src="docs/images/wordmark.png" alt="OpenFairway" width="420"></p>
 
 <p align="center"><b>A mod manager and offline launcher for PGA TOUR 2K</b><br>
-Play PGA TOUR 2K25 and 2K23 without 2K's servers: MyPLAYER, MyCAREER and every course, plus a C# modding platform and
-a new career mode.</p>
+Play PGA TOUR 2K25, 2K23 and 2K21 offline with local careers, playable jobs and a C# modding platform.</p>
 
 <p align="center">
 <a href="https://github.com/xk0fe/pga2k-openfairway/releases/latest">Download</a> ·
@@ -33,22 +32,35 @@ The pictures are from PGA TOUR 2K25.
 
 ## Games
 
-OpenFairway runs in two games of the series. The installer sets it up in each one Steam has, each with its own mods,
-and the launcher's GAME button picks the one to play. Settings can add a game you install later.
+The installer finds supported games in your Steam libraries. Each has its own mods and saves.
+Choose **GAME** in the launcher to switch editions or add a game you install later.
 
-| | PGA TOUR 2K25 | PGA TOUR 2K23 |
-|---|---|---|
-| Tested with Steam build | 25894776 | 20239775 |
-| Offline main menu and mod manager (F8) | Yes | Yes |
-| Intro skip | Yes | Yes |
-| MyPLAYER | Yes, with Offline Career | Yes |
-| MyCAREER, saved on this PC | Yes | Yes, Q-School to the PGA TOUR |
-| Local rounds on every course | Yes, Quick Play | Yes, Local Match |
-| Training | Yes | Yes |
-| Topgolf | Not yet | Yes |
-| Course designer | Yes | Yes |
-| Offline Progression | Yes | Not yet |
-| The Climb | Yes | Not yet |
+| Feature | PGA TOUR 2K25 | PGA TOUR 2K23 | PGA TOUR 2K21 |
+|---|---|---|---|
+| Tested Steam build | 25894776 | 20239775 | 20239485 |
+| Offline menu, F8 mod manager and intro skip | Yes | Yes | Yes |
+| MyPLAYER | With Offline Career | Native | Native |
+| Local MyCAREER | Yes | Yes | PGA TOUR tab |
+| Local rounds | Quick Play | Local Match | Local Match |
+| Training and course designer | Yes | Yes | Yes |
+| Topgolf | Not yet | Yes | Unavailable |
+| Offline Progression | MyPLAYER and equipment | Local XP | Local XP |
+| The Climb | Yes | CASUAL tab | PGA TOUR tab |
+
+### The Climb
+
+![Junior coaching on the 2K21 practice grounds](docs/images/practice-grounds.png)
+
+Choose **Work a Shift → Play Shift** in the clubhouse. Collect balls, bring club boxes to golfers or
+help juniors practice their swings. Change jobs under **Team & Sponsors** as your reputation grows.
+Move with WASD or the left stick, interact with Space or A, then clock out at the counter.
+Esc or B leaves without spending a day. **Quick Shift** keeps the original instant option.
+
+The **Pro Shop** sells original Kestrel Works, Copperline and Northstar Pro equipment. In 2K21 and 2K23
+you can also claim each tier for free at 1,200, 4,800 and 12,000 local equipment XP. Use **Test Your Bag**
+to play a four-shot target game. Aim with A/D or the stick, hold Space or A to move the gold spot and
+release to hit. Better clubs give you more time to line up a shot. Better balls give you a wider scoring margin.
+Gear also adds to your simulation rating. Native rounds use the game's own bag.
 
 Other games of the series come from the same HB Studios code. Supporting one is mostly an entry in the game list and
 a profile of where its code differs: see [Adding a game of the series](docs/adding-a-game.md).
@@ -57,7 +69,7 @@ a profile of where its code differs: see [Adding a game of the series](docs/addi
 
 1. Download `OpenFairway-<version>.zip` from [Releases](https://github.com/xk0fe/pga2k-openfairway/releases/latest) and unzip it anywhere.
 2. Double-click **Install OpenFairway.cmd**. It finds the games through Steam by itself and installs into each one.
-3. Open **OpenFairway** from your desktop and press **Play**. Mods, Settings and What's new are beside it. With both
+3. Open **OpenFairway** from your desktop and press **Play**. Mods, Settings and What's new are beside it. With multiple
    games installed, pick one with **GAME**, just above Settings.
 
 Nothing to pre-install, no firewall rule, no admin rights.
@@ -81,7 +93,7 @@ Nothing to pre-install, no firewall rule, no admin rights.
   GitHub lists for it and installed by the release's own installer; your mods, settings and saves stay.
 - **Mods.** Switch mods on and off, open one for its full description, what it needs and how it did last time, or
   drop a mod's `.zip` on the window to install it. Each game has its own mods, made for it.
-- **Games.** The GAME button above SETTINGS picks the game to play, and its list can scan Steam for the other one and
+- **Games.** The GAME button above SETTINGS picks the game to play, and its list can scan Steam for other titles and
   add OpenFairway to it, with the mods made for it. Settings, GAMES says which games OpenFairway supports and how each
   one stands.
 - **What's new** shows the release notes of every version. **Settings** has the launcher's behaviour, update checks,
@@ -103,8 +115,8 @@ sent, and Settings can switch it off. The game itself always runs offline with m
 | Offline Main Menu | The offline main menu, the OpenFairway banner and the in-game mod manager (F8). |
 | Skip Intro Videos | Gets you to the title screen in seconds. |
 | Offline Career | The game's MyCAREER offline with a local career save (in 2K25 also MyPLAYER, with a local golfer). |
-| Offline Progression | Rounds played offline give the club, ball and golfer XP 2K's servers would. 3x pace by default (`mods\OfflineProgression\data\settings.json`). |
-| The Climb | A management career mode built on custom screens. |
+| Offline Progression | Rounds earn MyPLAYER XP in 2K25 or local golfer and equipment XP in 2K21 and 2K23. 3x pace by default (`mods\OfflineProgression\data\settings.json`). |
+| The Climb | A six-tier career with playable shifts, original clubs and tournament finals on local courses. |
 
 Which game each one runs in is in the [games table](#games).
 
@@ -112,11 +124,11 @@ Which game each one runs in is in the [games table](#games).
 
 ```
 Steam starts the unmodified game
-  └─ version.dll (Unity Doorstop, added next to the exe) starts .NET 8 inside the game process
+  └─ Unity Doorstop (winhttp.dll on 2K21, version.dll on 2K23 and 2K25) starts .NET 8 inside the game process
        └─ OpenFairway.Core.dll
             ├─ offline guard        cuts the game process off from 2K's servers, or stays inactive
             ├─ IL2CPP bindings      the il2cpp_* exports of the running game (classes, fields, methods, invoke)
-            ├─ game layer           everything that knows a game's own code; one profile per game (2K25, 2K23)
+            ├─ game layer           everything that knows a game's own code; one profile per game (2K25, 2K23, 2K21)
             ├─ type dumper          writes OpenFairway\dump\*.cs (signatures only) for mod development
             └─ mod loader           OpenFairway\mods\<Name>\<Name>.dll implementing IFairwayMod, for this game
 ```
@@ -163,7 +175,7 @@ tools\package.ps1
 builds the platform, the mods and the launcher, downloads the Unity Doorstop loader, and assembles
 `dist\OpenFairway` (about 75 MB: it bundles the .NET 8 runtime). `tools\dev-cycle.ps1` is the developer loop: it
 deploys the build and the mods made for the game into it, starts it in a small window and enables the developer
-console (`tools\devcon.py`). `-GameId pga2k23` works on 2K23 instead of 2K25. The game is found through Steam, or set
+console (`tools\devcon.py`). Use `-GameId pga2k21` or `-GameId pga2k23` for earlier games. The game is found through Steam, or set
 `OPENFAIRWAY_GAME` to its folder.
 
 | Folder | Holds |

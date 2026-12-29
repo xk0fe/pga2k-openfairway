@@ -20,6 +20,10 @@ namespace OpenFairway
         /// <summary>The game's own servers, which must stop resolving once the process is isolated.</summary>
         public string[] OfficialHosts { get; set; } = new string[0];
 
+        // Unity 2019 loads the system version.dll directly. Later titles must keep their own HTTP stack.
+        public bool UseWinHttp { get; set; }
+        public string LoaderName => UseWinHttp ? "winhttp.dll" : "version.dll";
+
         public string ExeName => Executable + ".exe";
         public string DataDir => Executable + "_Data";
 

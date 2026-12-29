@@ -25,6 +25,8 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private readonly MainThread _mainThread;
     private readonly GameProfile _profile;
     private readonly MenuLayout _layout;
+    private bool Carousel => _layout.Style == MenuStyle.Carousel;
+    private string LocalizedField => Carousel ? "_val" : "localized";
 
     // Rules registered by mods.
     private MenuTab[]? _tabs;
@@ -50,7 +52,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private IntPtr _getFontSize, _setFontSize, _getAnchoredPosition, _setAnchoredPosition, _setAnchorMin, _setAnchorMax, _setOffsetMin, _setOffsetMax;
     private IntPtr _setSiblingIndex, _texture2DClass, _loadImage, _rawImageType, _setTexture, _setRawColor, _setSizeDelta, _addComponent, _setBestFit, _setHorizontalOverflow, _setVerticalOverflow;
     private IntPtr _gameObjectClass, _setParent, _getLayer, _setLayer, _setLocalScale, _setRaycastTarget, _nodeTransformType, _destroy;
-    private IntPtr _getTexture, _setUvRect, _getRect, _setWrapMode;
+    private IntPtr _getTexture, _setUvRect, _getRect, _setWrapMode, _setHideFlags;
 
     // Live state.
     private IntPtr _screenContainer, _popupContainer, _labelTemplate;
@@ -132,8 +134,8 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             if (actions == IntPtr.Zero || *(nuint*)(actions + 0x18) == 0) continue;
             // MVC.InteractiveAction: "action" (no arguments) 0x30 into the struct, "nodeAction" (one argument) at 0x38.
             var element = actions + 0x20;
-            var plain = *(IntPtr*)(element + 0x30);
-            var node = *(IntPtr*)(element + 0x38);
+            var plain = *(IntPtr*)(element + (Carousel ? 0x20 : 0x30));
+            var node = Carousel ? IntPtr.Zero : *(IntPtr*)(element + 0x38);
             if (plain != IntPtr.Zero) { _rt.Invoke(_rt.FindMethod(_rt.GetClass(plain), "Invoke", 0), plain); return true; }
             if (node != IntPtr.Zero) { _rt.Invoke(_rt.FindMethod(_rt.GetClass(node), "Invoke", 1), node, IntPtr.Zero); return true; }
         }
@@ -157,6 +159,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             msg[0] = head[0] = IntPtr.Zero;
             msg[1] = msg[2] = _rt.NewString(message);
             head[1] = head[2] = _rt.NewString(header);
+            if (Carousel) { msg[0] = msg[1]; head[0] = head[1]; }
             byte force = 0;
             long noPriority = 0; // Nullable<int> with no value
             _rt.Invoke(_notice, IntPtr.Zero, (IntPtr)msg, (IntPtr)head, (IntPtr)(&force), (IntPtr)(&noPriority));
@@ -189,6 +192,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             title[0] = body[0] = IntPtr.Zero;
             title[1] = title[2] = _rt.NewString(header);
             body[1] = body[2] = _rt.NewString(info);
+            if (Carousel) { title[0] = title[1]; body[0] = body[1]; }
             _rt.Invoke(_detailedChoice, IntPtr.Zero, (IntPtr)title, (IntPtr)body, _rt.NewArray(_modelClass, rows));
         }
         catch (Exception e)
@@ -222,7 +226,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             var source = Field(entry, "data");
             if (source == IntPtr.Zero) continue;
             var value = _rt.NewString(text);
-            _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), "localized"), value);
+            _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), LocalizedField), value);
             _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), "inspectorText"), value);
         }
     }
@@ -256,7 +260,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private void ApplyPopupRules()
     {
         // The game's "offline mode" follow-up alert is only shown while this flag is clear.
-        if (_popupRules.TryGetValue("OfflineModeBootAlert", out var bootAlert) && bootAlert.Message == null)
+        if (!Carousel && _popupRules.TryGetValue("OfflineModeBootAlert", out var bootAlert) && bootAlert.Message == null)
         {
             if (_mainMenuClass == IntPtr.Zero) _mainMenuClass = _rt.FindClass("HB.Golf", "MVC", "MainMenu");
             if (_mainMenuClass != IntPtr.Zero) _rt.SetStaticField<byte>(_mainMenuClass, "offlineModeInfoPopupShown", 1);
@@ -301,18 +305,18 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             if (replacement == null || entry == IntPtr.Zero) continue;
             var source = Field(entry, "data");
             if (source == IntPtr.Zero) continue;
-            var current = _rt.ReadString(Field(source, "localized"));
+            var current = _rt.ReadString(Field(source, LocalizedField));
             if (current == replacement) continue;
             if (key == NameKey) oldHeader = current; else oldMessage = current;
             var value = _rt.NewString(replacement);
-            _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), "localized"), value);
+            _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), LocalizedField), value);
             _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), "inspectorText"), value);
         }
 
         var root = Field(instance, "root");
         if (root == IntPtr.Zero || !_rt.IsAlive(root)) return;
         byte includeInactive = 1;
-        foreach (var text in _rt.ReadArray(_rt.Invoke(_getComponentsInChildren, root, _textType, (IntPtr)(&includeInactive))))
+        foreach (var text in _rt.ReadArray(_rt.Invoke(_getComponentsInChildren, Carousel ? GameObject(root) : root, _textType, (IntPtr)(&includeInactive))))
         {
             if (text == IntPtr.Zero) continue;
             var shown = _rt.ReadString(_rt.Invoke(_getText, text));
@@ -435,7 +439,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         var screenRoot = Find(Transform(rootComponent), "Screen Root");
         if (screenRoot == IntPtr.Zero) return;
         if (_layout.Style == MenuStyle.Tiles) ApplyTileView(screen, screenRoot, panelsModel, currentTabs);
-        else ApplyRowView(screenRoot, panelsModel, currentTabs);
+        else if (_layout.Style == MenuStyle.Rows) ApplyRowView(screenRoot, panelsModel, currentTabs);
     }
 
     /// <summary>The API's tab for one of the game's own tab models, or null for a tab the API does not name.</summary>
@@ -481,8 +485,8 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         var panel = _menu!.Panels[_layout.BuilderPanel];
         var name = _rt.Box(_nameEnumClass, &nameValue);
         var action = _rt.CreateDelegate(_actionClass, onClick);
-        byte lockWhenOffline = 0;
-        var model = _layout.BuilderTakesOfflineLock
+        int lockWhenOffline = 0; // Unity 2019 takes an Int32 tag here.
+        var model = Carousel || _layout.BuilderTakesOfflineLock
             ? _rt.Invoke(_trigger, panel, name, action, (IntPtr)(&lockWhenOffline))
             : _rt.Invoke(_trigger, panel, name, action);
         _rt.SetReference(model, InspectorNameField, _rt.NewString(OurTilePrefix + InspectorName(model)));
@@ -529,7 +533,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         {
             if (key != NameKey || entry == IntPtr.Zero) continue;
             var source = Field(entry, "data");
-            return source == IntPtr.Zero ? null : _rt.ReadString(Field(source, "localized"));
+            return source == IntPtr.Zero ? null : _rt.ReadString(Field(source, LocalizedField));
         }
         return null;
     }
@@ -560,7 +564,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         _panelClass = _rt.FindClass("HB.Golf", "MVC", "MainMenuPanel");
         _nameEnumClass = _rt.FindClass("HB.Golf", "", "Localized.MainMenuPlayNow");
         _actionClass = _rt.FindClass("mscorlib", "System", "Action");
-        _textClass = _rt.FindClass("HB.Golf", "MVC", "MVCText");
+        _textClass = Carousel ? _rt.FindClass("UnityEngine.UI", "UnityEngine.UI", "Text") : _rt.FindClass("HB.Golf", "MVC", "MVCText");
         var modelArray = _rt.FindClass("HB.Golf", "MVC", "ModelArray");
         var component = _rt.FindClass(core, unity, "Component");
         var gameObject = _rt.FindClass(core, unity, "GameObject");
@@ -569,7 +573,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         if (new[] { _screenContainerClass, _popupContainerClass, _modelClass, _panelClass, _nameEnumClass, _textClass, modelArray, component, gameObject, transform, unityObject }.Contains(IntPtr.Zero))
             return Fail("menu types");
 
-        _trigger = _rt.FindMethod(_panelClass, _layout.BuilderTakesOfflineLock ? "Trigger(System.Enum,System.Action,System.Boolean)" : "Trigger(System.Enum,System.Action)");
+        _trigger = _rt.FindMethod(_panelClass, Carousel ? "Trigger(System.Enum,System.Action,System.Int32)" : _layout.BuilderTakesOfflineLock ? "Trigger(System.Enum,System.Action,System.Boolean)" : "Trigger(System.Enum,System.Action)");
         _setArrayData = _rt.FindMethod(modelArray, "SetArrayData", 1);
         _getHighlightedIndex = _rt.FindMethod(modelArray, "get_highlightedIndex", 0);
         _setHighlightedIndex = _rt.FindMethod(modelArray, "SetHighlightedIndex", 1);
@@ -592,7 +596,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         _getColor = _rt.FindMethod(_textClass, "get_color", 0);
         _setColor = _rt.FindMethod(_textClass, "set_color", 1);
         _setDisabledIf = _rt.FindMethod(_modelClass, "SetDisabledIf", 1);
-        _getComponentsInChildren = _rt.FindMethod(component, "GetComponentsInChildren(System.Type,System.Boolean)");
+        _getComponentsInChildren = _rt.FindMethod(Carousel ? gameObject : component, "GetComponentsInChildren(System.Type,System.Boolean)");
         _detailedChoice = _rt.FindMethod(_rt.FindClass("HB.Golf", "MVC", "PopupMenu"), "DetailedChoice(MVC.StringSource,MVC.StringSource,MVC.Model[])");
         var rectTransform = _rt.FindClass(core, unity, "RectTransform");
         var rawImage = _rt.FindClass("UnityEngine.UI", "UnityEngine.UI", "RawImage");
@@ -616,7 +620,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         _destroy = _rt.FindMethod(unityObject, "Destroy(UnityEngine.Object)");
         var nodeTransform = _rt.FindClass("HB.Golf", "MVC", "NodeTransform");
         _nodeTransformType = nodeTransform == IntPtr.Zero ? IntPtr.Zero : Native.type_get_object(Native.class_get_type(nodeTransform));
-        if (new[] { _setParent, _getLayer, _setLayer, _setLocalScale, _setRaycastTarget, _destroy, _nodeTransformType }.Contains(IntPtr.Zero))
+        if (!Carousel && new[] { _setParent, _getLayer, _setLayer, _setLocalScale, _setRaycastTarget, _destroy, _nodeTransformType }.Contains(IntPtr.Zero))
             Log.Warn("Some object functions were not found; the custom banner may be incomplete.");
         _setBestFit = _rt.FindMethod(_textClass, "set_resizeTextForBestFit", 1);
         _setHorizontalOverflow = _rt.FindMethod(_textClass, "set_horizontalOverflow", 1);
@@ -631,12 +635,13 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         _setUvRect = rawImage == IntPtr.Zero ? IntPtr.Zero : _rt.FindMethod(rawImage, "set_uvRect", 1);
         _getRect = _rt.FindMethod(rectTransform, "get_rect", 0);
         _setWrapMode = _rt.FindMethod(_rt.FindClass(core, unity, "Texture"), "set_wrapMode", 1);
+        _setHideFlags = _rt.FindMethod(unityObject, "set_hideFlags", 1);
         if (new[] { rectTransform, rawImage, _texture2DClass, _getFontSize, _setFontSize, _getAnchoredPosition, _setAnchoredPosition, _setAnchorMin,
                     _setAnchorMax, _setOffsetMin, _setOffsetMax, _setSiblingIndex, _loadImage, _setTexture, _setRawColor, _setSizeDelta, _addComponent, _setBestFit, _setHorizontalOverflow, _setVerticalOverflow }.Contains(IntPtr.Zero))
             Log.Warn("Some banner functions were not found; the custom banner may be incomplete.");
         _textType = Native.type_get_object(Native.class_get_type(_textClass));
-        if (new[] { _trigger, _setArrayData, _getHighlightedIndex, _setHighlightedIndex, _notice, _getTransform, _getGameObject, _find, _getChildCount, _getChild,
-                    _getName, _setName, _setActive, _getActiveSelf, _goGetTransform, _getColor, _setColor, _setDisabledIf, _getComponentsInChildren, _detailedChoice, _instantiate, _getComponent, _getText, _setText }.Contains(IntPtr.Zero))
+        if ((_layout.Style == MenuStyle.Tiles && _instantiate == IntPtr.Zero) || new[] { _trigger, _setArrayData, _getHighlightedIndex, _setHighlightedIndex, _notice, _getTransform, _getGameObject, _find, _getChildCount, _getChild,
+                    _getName, _setName, _setActive, _getActiveSelf, _goGetTransform, _getColor, _setColor, _setDisabledIf, _getComponentsInChildren, _detailedChoice, _getComponent, _getText, _setText }.Contains(IntPtr.Zero))
             return Fail("menu methods");
         return _resolved = true;
     }

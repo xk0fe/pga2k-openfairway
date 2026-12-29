@@ -89,7 +89,7 @@ public sealed partial class TheClimb
         {
             ("TRAIN", "SkillIcon", Dim, "Improve an attribute.", $"-{EnergyCost(25)} energy", "CHOOSE", () => Go(Page.Training), noDay),
         };
-        if (!Tier.Professional) cards.Add(("WORK", "iconCoins", Gold, Job.Name + ".", $"+{Money(Job.Pay)}  ·  -{EnergyCost(20)} energy", "WORK A SHIFT", Work, noDay));
+        if (!Tier.Professional) cards.Add(("WORK", "iconCoins", Gold, Job.Name + ".", $"+{Money(Job.Pay)}  ·  -{EnergyCost(20)} energy", "WORK A SHIFT", ChooseShift, noDay));
         else cards.Add(("FAN DAY", "Icon_Crowds", Gold, "Clinics and signings.", $"+{Money(Rules.AppearanceFee(_state.Tier))}  ·  +{PromoteFans:N0} fans", "MEET THE FANS", Promote, noDay));
         cards.Add(("REST", "Icon_Course_Sunny", Cream, "Recover energy.", $"+{RestGain} energy", "REST", Rest, noDay));
         var cw = (w - 20 * (cards.Count - 1)) / cards.Count;
@@ -323,7 +323,9 @@ public sealed partial class TheClimb
 
     private void DrawProShop(IUiCanvas c)
     {
-        PageTitle(c, "PRO SHOP", "What is in your bag. Every step up adds a point to your rating.");
+        PageTitle(c, "PRO SHOP", _ctx.Game.Id == "pga2k25"
+            ? "Independent club makers. Every upgrade adds one point to your simulation rating."
+            : $"Local golfer level {1 + _golferXp / 1000}   /   {_golferXp:N0} XP      Equipment   /   {_gearXp:N0} XP      Each upgrade adds one rating point.");
         const float gap = 20;
         var w = (FullW - gap * 4) / 5;
         const float h = 520;
@@ -347,10 +349,10 @@ public sealed partial class TheClimb
                 if (tier >= Rules.GearTiers.Length - 1) ActionButton(c, x + 24, y + h - 84, w - 48, 60, "BEST THERE IS", null);
                 else
                 {
-                    var cost = Rules.GearCosts[tier + 1];
-                    Caption(c, x + 24, y + 362, w, "NEXT", Faint);
+                    var cost = Price(tier + 1);
+                    Caption(c, x + 24, y + 362, w, _ctx.Game.Id == "pga2k25" ? "NEXT" : $"FREE AT {Rules.GearXp[tier + 1]:N0} XP", Faint);
                     c.Label(x + 24, y + 384, w - 48, 32, Rules.GearTiers[tier + 1], 20, Soft, UiAlign.Left, true);
-                    ActionButton(c, x + 24, y + h - 84, w - 48, 60, $"BUY   {Money(cost)}", () => UpgradeGear(item), false, _state.Money < cost ? $"You need {Money(cost - _state.Money)} more." : null);
+                    ActionButton(c, x + 24, y + h - 84, w - 48, 60, cost == 0 ? "CLAIM & EQUIP" : $"BUY   {Money(cost)}", () => UpgradeGear(item), false, _state.Money < cost ? $"You need {Money(cost - _state.Money)} more." : null);
                 }
             }
         }
@@ -364,9 +366,11 @@ public sealed partial class TheClimb
             c.Number(X0 + 30, y + (bh - 150) / 2 + 30, 150, 70, "shop.rating", rating, v => Math.Round(v).ToString("0"), 54, Ink, UiAlign.Center);
             c.Label(X0 + 30, y + (bh - 150) / 2 + 92, 150, 22, "RATING", 13, Dim, UiAlign.Center, true);
             c.Label(X0 + 220, y + 40, 1200, 40, "YOUR GAME, ON PAPER", 26, Ink, UiAlign.Left, true);
-            c.Label(X0 + 220, y + 82, 1200, 80,
+            c.Label(X0 + 220, y + 82, 890, 116,
                 $"Attributes and bag together. A rating of {Rules.ParRating[_state.Tier]} keeps pace with the {Tier.Name} field in simulated rounds; " +
                 "every ten points above or below is worth about a stroke a round.", 21, Soft, UiAlign.TopLeft);
+            ActionButton(c, X0 + 1140, y + 70, 340, 62, "TEST YOUR BAG", BeginPractice);
+            c.Label(X0 + 1140, y + 140, 340, 40, $"4 SHOTS   /   BEST {_state.RangeBest} OF 12", 18, Dim, UiAlign.Center, true);
         }
     }
 

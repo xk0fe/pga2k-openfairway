@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0 - 2026-12-29
+
+### PGA TOUR 2K21
+- The installer and launcher now detect Steam's PGA TOUR 2K21. Use **GAME** to switch editions. Each game has its own mods and saves.
+- Open **PGA TOUR → MyCAREER** for the game's offline career, or **PGA TOUR → THE CLIMB** for the story career. Q-School resolves tournament course names against the local course catalog.
+- The 2K21 menu includes local matches, MyPLAYER, practice, the course designer and the F8 mod manager. Tested on Steam build 20239485 with 44 local courses.
+
+### The Climb on all three games
+- The same six-tier career now runs on 2K21, 2K23 and 2K25. Find it under CASUAL in 2K23.
+- Choose **Work a Shift → Play Shift** to collect range balls, deliver club boxes or coach junior golfers on a 3D practice ground. Move with WASD or the left stick, interact with Space or A, and return to the counter to collect pay. Esc or B leaves without spending a day. Quick Shift is still available.
+- Buy Kestrel Works, Copperline or Northstar Pro gear in the Pro Shop. **Test Your Bag** gives you four shots at targets. Aim with A/D or the stick, hold Space or A to set distance, then release. Upgrades affect timing, ball forgiveness and simulated events. Your best score is saved.
+- In 2K21 and 2K23, completed rounds award local XP. Equipment tiers become free to claim at 1,200, 4,800 and 12,000 equipment XP. 2K25 keeps its MyPLAYER progression.
+
+- Keep the OpenFairway wordmark visible when switching menus unloads unused textures.
+
+### Scope and testing
+The fantasy clubs belong to The Climb. Native tournament play uses the game's own bag. Store items, VC and branded equipment stay unchanged. Topgolf remains specific to 2K23.
+
+Tested the 2K21 Q-School opening, first tee and career reload, local match setup, and the four-shot challenge. Tested the 3D scenes across all three games and completed all three job types across 2K21 and 2K25. Full seasons, end-to-end XP from a finished native round and physical controller input still need playtesting.
+
 ## 0.6.0 - 2026-11-25
 
 ### PGA TOUR 2K23

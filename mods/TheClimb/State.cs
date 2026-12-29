@@ -43,6 +43,7 @@ public sealed class CareerState
     /// <summary>How strong the fields are: 0 relaxed, 1 standard, 2 tough.</summary>
     public int Difficulty { get; set; } = 1;
 
+    public int RangeBest { get; set; }
     public int ShiftsWorked { get; set; }
     public int SessionsTrained { get; set; }
 
@@ -208,7 +209,13 @@ public static class Rules
         new("ball", "Golf Balls", "") { Icon = "blankCircleIcon" },
     };
 
-    public static readonly string[] GearTiers = { "Hand-me-down", "Budget", "Mid-range", "Tour-fitted" };
+    public static readonly string[] GearTiers = { "Hand-me-down", "Kestrel Works", "Copperline", "Northstar Pro" };
+    public static readonly int[] GearXp = { 0, 1200, 4800, 12000 };
+    public static int GearPrice(int tier, int xp) => xp >= GearXp[tier] ? 0 : GearCosts[tier];
+
+    public static int RangeScore(float miss, int ballTier) =>
+        Math.Clamp(3 - (int)(Math.Max(0, miss - .06f * ballTier) / .6f), 0, 3);
+
     public static readonly int[] GearCosts = { 0, 150, 700, 3000 };
 
     public static readonly JobInfo[] Jobs =

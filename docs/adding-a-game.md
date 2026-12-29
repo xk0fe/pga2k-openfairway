@@ -1,6 +1,6 @@
 # Adding a game of the series
 
-OpenFairway runs in PGA TOUR 2K25 and PGA TOUR 2K23. Both come from HB Studios and share most of their code, and the
+OpenFairway runs in PGA TOUR 2K25, 2K23 and 2K21. All three come from HB Studios and share most of their code, and the
 other games of the series are built the same way. Adding one is mostly two things: an entry in the game list, and a
 profile in the game layer that says where this game differs. The installer, the launcher, the mod loader and the
 developer tools then pick it up from the list by themselves.
@@ -67,6 +67,7 @@ public static GameProfile? For(GameEdition edition) => edition.Id switch
 {
     "pga2k25" => Pga2K25(edition),
     "pga2k23" => Pga2K23(edition),
+    "pga2k21" => Pga2K21(edition),
     "pga2k27" => Pga2K27(edition),
     _ => null,
 };
@@ -77,15 +78,15 @@ the profile of the game closest to the new one; step 3 corrects it. What each pa
 
 | Property | What to set |
 |---|---|
-| `AssemblyNames` | Mods and the platform ask for the game's classes by 2K25's assembly names, `HB.Golf` and `HB.Golf.Plugins`. If the game calls its assemblies something else, map the names here. 2K23 maps them to `Assembly-CSharp` and `Assembly-CSharp-firstpass`. |
+| `AssemblyNames` | Mods and the platform ask for the game's classes by 2K25's assembly names, `HB.Golf` and `HB.Golf.Plugins`. If the game calls its assemblies something else, map the names here. 2K21 and 2K23 map them to `Assembly-CSharp` and `Assembly-CSharp-firstpass`. |
 | `HasOfflineBootOption` | Whether `RuntimeOptions.Online` has `forceOfflineBoot`, the game's own switch for booting offline. The career save is moved to a local file through `RuntimeOptions.ProTour.saveFileLocation` in every game. |
-| `Menu.Style` | `Tiles` for a menu of artwork tiles under a banner panel (2K25). `Rows` for tabs that each hold a short list of text rows (2K23). |
+| `Menu.Style` | `Tiles` for a menu of artwork tiles under a banner panel (2K25). `Carousel` for the Unity 2019 menu in 2K21. `Rows` for tabs that each hold a short list of text rows (2K23). |
 | `Menu.TabCount`, `Menu.Tabs` | How many tabs the game's menu has, and where the API's Home, Play, Compete and Design tabs sit among them. |
 | `Menu.GameTiles` | The internal names of the game's own tiles or rows that work offline, such as `QuickPlay_Upper` or `TopgolfLocalMatch_Upper`. |
 | `Menu.TextTileName`, `Menu.CareerTileName` | Values of the game's `Localized.MainMenuPlayNow` enum that custom tiles are built as: one that draws its name as text, and the career tile's artwork. |
 | `Menu.BuilderPanel`, `Menu.BuilderTakesOfflineLock` | Which of the game's tab panels builds the custom tiles, and whether its `MainMenuPanel.Trigger` takes a third argument (2K25's does: whether the tile locks itself while offline). |
 | `Menu.GoOnlineRows`, `Menu.TabNames` | Rows that only offer to go online, removed when a mod asks; names for tabs whose own name no longer fits once a mod has taken them over. |
-| `MatchHoles` | `OverridesPassedIn` if the local match screen keeps the course overrides it is created with (2K25). `SetOnceShown` if it resets them while it prepares, so the holes are set once it shows (2K23). |
+| `MatchHoles` | `OverridesPassedIn` if the local match screen keeps the course overrides it is created with (2K25). `LocalMatchMenu` for 2K21 course metadata and match settings. `SetOnceShown` if it resets them while it prepares, so the holes are set once it shows (2K23). |
 | `Courses` | `BundleNames` if the game's course bundle can list its contents (`AssetBundle.GetAllAssetNames`, 2K25). `StaticStorageView` to ask the game's offline storage for its course view, as its course picker does (2K23). |
 
 If the game differs in a way no property covers, add a property or an enum value to the profile and branch on that
@@ -145,7 +146,7 @@ mods into a game. Add the new id to each mod once you have tried it there. The g
 Settings and the installer need no change.
 
 Where the games differ, the bundled mods ask `ctx.Game.Id`. Offline Main Menu lays out the menu per game (rows in
-2K23, tiles otherwise), and Offline Career knows which game keeps its own golfer and which screen holds the career.
+2K23, a carousel in 2K21 and tiles in 2K25), and Offline Career knows which game keeps its own golfer and which screen holds the career.
 Give the new game its case there. A mod that needs a separate build per game keeps it in a folder named after the
 game, next to a `shared` folder; see "One mod for both games" in the modding guide.
 

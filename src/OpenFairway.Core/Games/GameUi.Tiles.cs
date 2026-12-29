@@ -434,10 +434,13 @@ internal sealed unsafe partial class GameUi
         return IntPtr.Zero;
     }
 
-    /// <summary>Loads the banner's wordmark once (both menu styles draw it). False if it cannot be read.</summary>
+    /// <summary>Loads the banner's wordmark (both menu styles draw it), and again if the game has since unloaded it.
+    /// False if it cannot be read.</summary>
     private bool LoadBannerLogo(string path)
     {
-        if (_bannerLogo != IntPtr.Zero) return true;
+        // The game unloads unused assets between screens; a texture it unloaded keeps its handle but draws white.
+        if (_bannerLogo != IntPtr.Zero && _rt.IsAlive(_bannerLogo)) return true;
+        _bannerLogo = IntPtr.Zero;
         if (_bannerLogoFailed) return false;
         try
         {
@@ -449,6 +452,8 @@ internal sealed unsafe partial class GameUi
             // Clamped, so a box larger than the image shows its clear edge rather than the image again.
             var clamp = TextureWrapClamp;
             if (_setWrapMode != IntPtr.Zero) _rt.Invoke(_setWrapMode, texture, (IntPtr)(&clamp));
+            var keep = HideFlagsDontUnloadUnusedAsset;
+            if (_setHideFlags != IntPtr.Zero) _rt.Invoke(_setHideFlags, texture, (IntPtr)(&keep));
             Native.gchandle_new(texture, 0);
             _bannerLogo = texture;
             // PNG width and height sit in the header at fixed offsets.
@@ -466,4 +471,7 @@ internal sealed unsafe partial class GameUi
     }
 
     private const int TextureWrapClamp = 1;
+
+    /// <summary>UnityEngine.HideFlags.DontUnloadUnusedAsset: Resources.UnloadUnusedAssets leaves the object alone.</summary>
+    private const int HideFlagsDontUnloadUnusedAsset = 32;
 }

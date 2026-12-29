@@ -56,14 +56,17 @@ internal sealed class GameProfile
         Courses = CourseSource.BundleNames,
     };
 
-    private static GameProfile Pga2K23(GameEdition edition) => new()
-    {
-        Edition = edition,
-        AssemblyNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    private static readonly IReadOnlyDictionary<string, string> LegacyAssemblies =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["HB.Golf"] = "Assembly-CSharp",
             ["HB.Golf.Plugins"] = "Assembly-CSharp-firstpass",
-        },
+        };
+
+    private static GameProfile Pga2K23(GameEdition edition) => new()
+    {
+        Edition = edition,
+        AssemblyNames = LegacyAssemblies,
         Menu = new MenuLayout
         {
             Style = MenuStyle.Rows,
@@ -89,10 +92,39 @@ internal sealed class GameProfile
         Courses = CourseSource.StaticStorageView,
     };
 
+    private static GameProfile Pga2K21(GameEdition edition) => new()
+    {
+        Edition = edition,
+        AssemblyNames = LegacyAssemblies,
+        Menu = new MenuLayout
+        {
+            Style = MenuStyle.Carousel,
+            TabCount = 7,
+            Tabs = new() { [MenuTab.Home] = 0, [MenuTab.Player] = 1, [MenuTab.Play] = 2,
+                [MenuTab.Compete] = 3, [MenuTab.Practice] = 5, [MenuTab.Design] = 6 },
+            GameTiles = new()
+            {
+                [GameTile.QuickPlay] = "LocalMatch", [GameTile.MyPlayer] = "MyPlayer",
+                [GameTile.Training] = "TrainingButton", [GameTile.NewCourse] = "NewCourse",
+                [GameTile.UnpublishedCourses] = "UnpublishedCourses", [GameTile.Settings] = "Settings",
+                [GameTile.Exit] = "Exit"
+            },
+            TextTileName = 0, CareerTileName = 0, BuilderPanel = 2
+        },
+        ServerSettingsCareerSave = true,
+        DelegateUsesTarget = true,
+        MatchHoles = MatchHolesSetup.LocalMatchMenu,
+        Courses = CourseSource.StaticStorageView,
+    };
+
+    public bool DelegateUsesTarget { get; init; }
+    public bool ServerSettingsCareerSave { get; init; }
+
     /// <summary>The profile of a supported game; null for a game in the list that has none yet.</summary>
     public static GameProfile? For(GameEdition edition) => edition.Id switch
     {
         "pga2k25" => Pga2K25(edition),
+        "pga2k21" => Pga2K21(edition),
         "pga2k23" => Pga2K23(edition),
         _ => null,
     };
@@ -106,6 +138,7 @@ internal enum MenuStyle
     /// <summary>PGA TOUR 2K23: a bar of tabs, each a short list of text rows under the tab's name in large outline
     /// letters.</summary>
     Rows,
+    Carousel,
 }
 
 internal enum MatchHolesSetup
@@ -115,6 +148,7 @@ internal enum MatchHolesSetup
 
     /// <summary>The match screen resets its overrides while it prepares itself; the holes are set once it is shown.</summary>
     SetOnceShown,
+    LocalMatchMenu,
 }
 
 internal enum CourseSource

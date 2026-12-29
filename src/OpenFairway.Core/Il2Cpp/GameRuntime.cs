@@ -90,7 +90,22 @@ internal sealed unsafe class GameRuntime : IGameRuntime
 
     // ---- delegates backed by managed callbacks -------------------------------------------------------------
     // A delegate object is created in the game's runtime whose entry point is one of the dispatchers below.
-    // The runtime passes the delegate's "method_code" slot as the first argument, which carries the callback id.
+    // Modern Unity passes method_code to the callback. Unity 2019 passes m_target, which must
+    // be a managed reference. Use the rooted delegate itself there and translate it on dispatch.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, int> LegacyTargets = new();
+
+    private void BindCallback(IntPtr del, int id)
+    {
+        if (CurrentGameUsesTarget)
+        {
+            LegacyTargets[del] = id;
+            SetReference(del, "m_target", del);
+        }
+        *(IntPtr*)(del + DelegateMethodCode) = id;
+    }
+
+    internal static bool CurrentGameUsesTarget { get; set; }
+    private static int CallbackIndex(IntPtr key) => (LegacyTargets.TryGetValue(key, out var id) ? id : (int)key) - 1;
 
     private const int DelegateMethodPtr = 0x10, DelegateInvokeImpl = 0x18, DelegateMethod = 0x28, DelegateMethodCode = 0x40;
     private static readonly List<Action<IntPtr>> Callbacks = new();
@@ -113,7 +128,7 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         *(IntPtr*)(del + DelegateMethodPtr) = entry;
         *(IntPtr*)(del + DelegateInvokeImpl) = entry;
         *(IntPtr*)(del + DelegateMethod) = _placeholderMethod;
-        *(IntPtr*)(del + DelegateMethodCode) = id;
+        BindCallback(del, id);
         Native.gchandle_new(del, 0); // keep it alive for the session
         return del;
     }
@@ -139,7 +154,7 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         *(IntPtr*)(del + DelegateMethodPtr) = entry;
         *(IntPtr*)(del + DelegateInvokeImpl) = entry;
         *(IntPtr*)(del + DelegateMethod) = _placeholderMethod;
-        *(IntPtr*)(del + DelegateMethodCode) = id;
+        BindCallback(del, id);
         Native.gchandle_new(del, 0);
         return del;
     }
@@ -149,7 +164,7 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         try
         {
             Func<IntPtr, IntPtr> callback;
-            lock (Functions) callback = Functions[(int)id - 1];
+            lock (Functions) callback = Functions[CallbackIndex(id)];
             return callback(argument);
         }
         catch (Exception e)
@@ -190,7 +205,7 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         *(IntPtr*)(del + DelegateMethodPtr) = entry;
         *(IntPtr*)(del + DelegateInvokeImpl) = entry;
         *(IntPtr*)(del + DelegateMethod) = _placeholderMethod;
-        *(IntPtr*)(del + DelegateMethodCode) = id;
+        BindCallback(del, id);
         Native.gchandle_new(del, 0);
         return del;
     }
@@ -201,7 +216,7 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         try
         {
             Action<IntPtr, IntPtr> callback;
-            lock (Callbacks2) callback = Callbacks2[(int)id - 1];
+            lock (Callbacks2) callback = Callbacks2[CallbackIndex(id)];
             callback(first, second);
         }
         catch (Exception e)
@@ -220,7 +235,7 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         try
         {
             Action<IntPtr> callback;
-            lock (Callbacks) callback = Callbacks[(int)id - 1];
+            lock (Callbacks) callback = Callbacks[CallbackIndex(id)];
             callback(argument);
         }
         catch (Exception e)
@@ -396,8 +411,9 @@ internal sealed unsafe class GameRuntime : IGameRuntime
         var result = new List<(string, IntPtr)>();
         if (dictionary == IntPtr.Zero) return result;
         var dictClass = Native.object_get_class(dictionary);
-        var entries = *(IntPtr*)(dictionary + (nint)FieldOffset(dictClass, "_entries"));
-        var count = *(int*)(dictionary + (nint)FieldOffset(dictClass, "_count"));
+        var prefix = TryField(dictClass, "_entries") == IntPtr.Zero ? "" : "_";
+        var entries = *(IntPtr*)(dictionary + (nint)FieldOffset(dictClass, prefix + "entries"));
+        var count = *(int*)(dictionary + (nint)FieldOffset(dictClass, prefix + "count"));
         if (entries == IntPtr.Zero) return result;
         var entryClass = Native.class_get_element_class(Native.object_get_class(entries));
         uint align;

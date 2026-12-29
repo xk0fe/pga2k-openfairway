@@ -21,6 +21,7 @@ internal sealed unsafe partial class Courses
     private const string ThumbnailSuffix = "-Thumb";
 
     private bool _viewAsked;
+    private readonly Dictionary<string, IntPtr> _matchRecords = new();
 
     /// <summary>Starts reading the list where the game hands it over later (2K23); the platform calls it once the
     /// main menu is up, so the list is there by the time a mod asks.</summary>
@@ -89,7 +90,14 @@ internal sealed unsafe partial class Courses
             string? Text(string field) => _rt.ReadString(_rt.GetField<IntPtr>(record, klass, field));
             var id = Text("courseId");
             var holes = _rt.GetField<int>(record, klass, "holes");
-            if (Text("type") != PlayableType || holes < MinimumHoles || string.IsNullOrEmpty(id)) continue;
+            var legacy = _profile.MatchHoles == MatchHolesSetup.LocalMatchMenu;
+            var type = legacy ? _rt.ReadString(_rt.Invoke(_rt.FindMethod(klass, "get_type", 0), record)) : Text("type");
+            if (type != PlayableType || holes < MinimumHoles || string.IsNullOrEmpty(id)) continue;
+            if (legacy)
+            {
+                if (!_matchRecords.TryAdd(id, record)) continue;
+                _rt.Pin(record);
+            }
             courses.Add(new CourseInfo
             {
                 Id = id,

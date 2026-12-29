@@ -90,6 +90,7 @@ public sealed partial class TheClimb
 
     private void Back()
     {
+        if (_shift != null) { LeaveShift(false); return; }
         if (_modals.First != null)
         {
             // Escape (or B) answers anything with a single way out; a real choice has to be made.
@@ -117,6 +118,7 @@ public sealed partial class TheClimb
 
     private void Draw(IUiCanvas c)
     {
+        if (_shift != null) { DrawShift(c); return; }
         // Two moments own the whole screen.
         switch (_modals.First?.Value)
         {

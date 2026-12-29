@@ -36,6 +36,7 @@ internal static unsafe class Platform
             return false;
         }
         Log.Info($"Game: {edition.Name}, build {CurrentGame.Build(GameDir)}");
+        GameRuntime.CurrentGameUsesTarget = CurrentGame.Profile.DelegateUsesTarget;
         GameRuntime.AssemblyNames = CurrentGame.Profile.AssemblyNames;
 
         if (!OfflineGuard.Enforce(edition.OfficialHosts.Concat(_config.OfficialHosts).Distinct().ToArray()))

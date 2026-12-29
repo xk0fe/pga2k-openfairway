@@ -1,6 +1,6 @@
 <#
 OpenFairway setup. Run through "Install OpenFairway.cmd" / "Uninstall OpenFairway.cmd".
-Finds every supported game through Steam (games.json beside this script: PGA TOUR 2K25 and 2K23), ADDS the
+Finds every supported game through Steam (games.json beside this script: PGA TOUR 2K25, 2K23 and 2K21), ADDS the
 platform files next to each one (no game file is changed) and creates one "OpenFairway" shortcut; the launcher
 switches between the games. Starting a game from Steam as usual stays completely unmodified.
 #>
@@ -112,9 +112,9 @@ function Install-Into($target) {
     $homeDir = Join-Path $dir 'OpenFairway'
     $manifestFile = Join-Path $homeDir 'installed-files.txt'
 
-    # The loader is installed as version.dll (a tiny, stable system library), never as winhttp.dll:
-    # standing in for the Windows HTTP library interferes with the game's own licence activation.
-    $proxy = Join-Path $dir 'version.dll'
+    # Only Unity 2019 needs winhttp. Newer titles use version.dll to preserve licence activation.
+    $loader = if ($target.Game.useWinHttp) { 'winhttp.dll' } else { 'version.dll' }
+    $proxy = Join-Path $dir $loader
     [void](Remove-Installed $dir)   # an upgrade: remove what the previous version installed
     foreach ($other in 'version.dll', 'winhttp.dll') {
         if (Test-Path (Join-Path $dir $other)) { throw "Another mod loader ($other) is already installed in $dir. Remove it first." }
@@ -154,7 +154,7 @@ corlib_dir=OpenFairway\dotnet
 "@ | Set-Content (Join-Path $dir 'doorstop_config.ini') -Encoding ascii
     Set-Content (Join-Path $homeDir 'appid.txt') $target.AppId -Encoding ascii
 
-    $installed = @('version.dll', 'doorstop_config.ini', 'OpenFairway\core', 'OpenFairway\dotnet', 'OpenFairway\appid.txt', 'OpenFairway\bundled')
+    $installed = @($loader, 'doorstop_config.ini', 'OpenFairway\core', 'OpenFairway\dotnet', 'OpenFairway\appid.txt', 'OpenFairway\bundled')
     $installed += Get-ChildItem (Join-Path $payload 'launcher') | ForEach-Object { "OpenFairway\$($_.Name)" }
     $installed += $bundledMods | ForEach-Object { Get-ModFiles (Join-Path $modsDir $_.Name) $_.Name $target.Game }
     $installed | Set-Content $manifestFile -Encoding utf8

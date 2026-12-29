@@ -14,6 +14,16 @@ public sealed partial class TheClimb
     {
         if (!File.Exists(Path.Combine(ctx.DataDirectory, "debug.txt"))) return;
 
+        ctx.Actions.Register("climb.shift", job =>
+        {
+            if (_shift != null) LeaveShift(false);
+            _modals.Clear();
+            if (!_screen.IsOpen) _screen.Open();
+            if (job == "practice") { BeginPractice(); return; }
+            _state.Job = Rules.Jobs.First(j => j.Key == job).Key;
+            BeginShift();
+        });
+
         // A page of every drawing primitive, to check the toolkit against the running game.
         ctx.Actions.Register("climb.uitest", () =>
         {

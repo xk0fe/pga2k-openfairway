@@ -21,6 +21,16 @@ internal static unsafe class OfflineSwitches
     {
         try
         {
+            if (profile.ServerSettingsCareerSave)
+            {
+                if (!config.LocalCareerSave) return;
+                if (_options == IntPtr.Zero) _options = runtime.FindClass("HB.Golf", "", "ServerSettings");
+                if (_options == IntPtr.Zero) return;
+                var settings = runtime.GetStaticField<IntPtr>(_options, "currentSettings");
+                if (settings != IntPtr.Zero && Get<byte>(runtime, settings, "offlineProTourSaves") == 0)
+                    Set<byte>(runtime, settings, "offlineProTourSaves", 1);
+                return;
+            }
             if (_options == IntPtr.Zero) _options = runtime.FindClass("HB.Golf", "", "RuntimeOptions");
             if (_options == IntPtr.Zero) return;
             var online = runtime.GetStaticField<IntPtr>(_options, "online");

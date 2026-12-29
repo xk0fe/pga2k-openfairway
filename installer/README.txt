@@ -1,11 +1,11 @@
-OpenFairway - mod manager and offline launcher for PGA TOUR 2K25 and PGA TOUR 2K23
+OpenFairway - mod manager and offline launcher for PGA TOUR 2K25, 2K23 and 2K21
 ==================================================================================
 
 Unofficial community project. Not affiliated with 2K, HB Studios or the PGA TOUR.
 
 Install
   1. Double-click "Install OpenFairway.cmd". It finds the games through Steam and installs into each one you have.
-  2. Open "OpenFairway" from your desktop. With both games, pick one with GAME, just above Settings.
+  2. Open "OpenFairway" from your desktop. With multiple games, pick one with GAME, just above Settings.
   3. Press Play. Mods, Settings and What's new are beside it.
 
 Play starts the game through Steam with mods for that one launch, always offline, and the launcher confirms that

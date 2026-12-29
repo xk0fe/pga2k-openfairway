@@ -368,8 +368,8 @@ internal sealed unsafe class DevConsole(GameRuntime runtime, MainThread mainThre
                 else if (valueClassName.StartsWith("System.Collections.Generic.Dictionary<System.String,") && !valueClassName.Contains("System.Collections.Generic.List<"))
                 {
                     var dictClass = Native.object_get_class(value);
-                    var entries = *(IntPtr*)(value + (nint)Native.field_get_offset(Native.class_get_field_from_name_managed(dictClass, "_entries")));
-                    var count = *(int*)(value + (nint)Native.field_get_offset(Native.class_get_field_from_name_managed(dictClass, "_count")));
+                    var entries = *(IntPtr*)(value + (nint)runtime.FieldOffset(dictClass, GameRuntime.TryField(dictClass, "_entries") == IntPtr.Zero ? "entries" : "_entries"));
+                    var count = *(int*)(value + (nint)runtime.FieldOffset(dictClass, GameRuntime.TryField(dictClass, "_count") == IntPtr.Zero ? "count" : "_count"));
                     if (!IsObject(entries)) { sb.AppendLine($"{pad}  {name} = dictionary (empty)"); continue; }
                     var entriesClass = Native.object_get_class(entries);
                     var entryClass = Native.class_get_element_class(entriesClass);

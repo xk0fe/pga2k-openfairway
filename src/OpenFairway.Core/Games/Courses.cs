@@ -53,6 +53,15 @@ internal sealed unsafe partial class Courses : ICourseCatalog
 
     private void SetHoles(IntPtr match, IntPtr overridesClass, int holes)
     {
+        if (_profile.MatchHoles == MatchHolesSetup.LocalMatchMenu)
+        {
+            var settings = _rt.GetField<IntPtr>(match, _rt.GetClass(match), "matchSettings");
+            if (settings == IntPtr.Zero) return;
+            var data = _rt.GetField<IntPtr>(settings, _rt.GetClass(settings), "courseOverrides");
+            if (data != IntPtr.Zero)
+                _rt.Invoke(_rt.FindMethod(_rt.GetClass(data), "SetHolesToPlay", 1), data, (IntPtr)(&holes));
+            return;
+        }
         var overrides = _rt.Invoke(_rt.FindMethod(_rt.GetClass(match), "get_overrides", 0), match);
         if (overrides == IntPtr.Zero) return;
         var before = *(int*)(_rt.Invoke(_rt.FindMethod(overridesClass, "get_HolesToPlay", 0), overrides) + ObjectHeader);
@@ -232,6 +241,21 @@ internal sealed unsafe partial class Courses : ICourseCatalog
         try
         {
             if (!_mainMenuReady()) return false;
+            if (_profile.MatchHoles == MatchHolesSetup.LocalMatchMenu)
+            {
+                if (!_matchRecords.TryGetValue(courseId, out var metadata)) return false;
+                var menu = _rt.FindClass("HB.Golf", "MVC", "LocalMatchMenu");
+                var match = _rt.NewObject(menu, ".ctor(CourseMetadata)", metadata);
+                _rt.Pin(match);
+                // 2K21 reads the menu settings both on construction and after the course has loaded.
+                var legacyOverrides = _rt.FindClass("HB.Golf", "", "CourseOverrides");
+                SetHoles(match, legacyOverrides, (int)holes);
+                SetHolesOnceShown(match, legacyOverrides, (int)holes);
+                var screens = _rt.FindClass("HB.Golf", "MVC", "ScreenContainer");
+                var show = _rt.FindMethod(screens, "Show(System.Func<MVC.BaseController>)");
+                _rt.Invoke(show, IntPtr.Zero, _rt.CreateFunc(_rt.GetParameterClass(show, 0), () => match));
+                return true;
+            }
             var preRound = _rt.FindClass("HB.Golf", "MVC", "BasePrivateMatchPreRound");
             var flow = _rt.FindClass("HB.Golf", "", "AsyncFlow");
             if (preRound == IntPtr.Zero || flow == IntPtr.Zero) return false;

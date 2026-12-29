@@ -33,7 +33,8 @@ public sealed class OfflineMenu : IFairwayMod
         if (_menuKey != 0) ctx.MainThread.Update += PollMenuKey;
         ctx.Actions.Register("ui.back", () => ctx.Ui.BackOut());
         var ui = ctx.Ui;
-        if (ctx.Game.Id == Pga2K23) LayOutRows(ui);
+        if (ctx.Game.Id == "pga2k21") LayOutCarousel(ui);
+        else if (ctx.Game.Id == Pga2K23) LayOutRows(ui);
         else LayOutTiles(ui);
 
         ui.ReplaceText("OFFLINE*Reconnect*", "OPENFAIRWAY - Offline mode");
@@ -41,6 +42,21 @@ public sealed class OfflineMenu : IFairwayMod
         ui.ReplacePopup("NoConnectionMsg1", "OPENFAIRWAY",
             "You are playing with the OpenFairway mod. The game runs in offline mode: online features, XP and rewards are switched off.");
         ui.ReplacePopup("OfflineModeBootAlert", null, null);
+    }
+
+    private void LayOutCarousel(IGameUi ui)
+    {
+        var menu = ui.MainMenu;
+        menu.SetTabs(MenuTab.Home, MenuTab.Player, MenuTab.Play, MenuTab.Compete, MenuTab.Practice, MenuTab.Design);
+        menu.SetTiles(MenuTab.Home,
+            new MenuTile { Label = "OPENFAIRWAY", Description = "Manage offline mods (F8)", OnClick = () => _mods.Open() },
+            MenuTile.Game(GameTile.Settings), MenuTile.Game(GameTile.Exit));
+        menu.SetTiles(MenuTab.Play, MenuTile.Game(GameTile.QuickPlay));
+        menu.SetTiles(MenuTab.Compete,
+            new MenuTile { Label = "MyCAREER", Description = "Play the PGA TOUR with a local save.",
+                OnClick = () => OpenFeature("career.open", "MyCAREER", "Offline Career") },
+            new MenuTile { Label = "THE CLIMB", Description = "From club amateur to the World Tour.",
+                OnClick = () => OpenFeature("climb.open", "THE CLIMB", "The Climb") });
     }
 
     private const string Pga2K23 = "pga2k23";
@@ -69,7 +85,9 @@ public sealed class OfflineMenu : IFairwayMod
         ui.MainMenu.SetTiles(MenuTab.Play,
             MenuTile.Game(GameTile.QuickPlay),
             new MenuTile { Existing = GameTile.Topgolf, Label = "TOPGOLF", Description = "Ten shots each at Topgolf, solo or with up to three guests." },
-            MenuTile.Game(GameTile.Training));
+            MenuTile.Game(GameTile.Training),
+            new MenuTile { Label = "THE CLIMB", Description = "From club amateur to the World Tour.",
+                OnClick = () => OpenFeature("climb.open", "THE CLIMB", "The Climb") });
         ui.MainMenu.SetTiles(MenuTab.Design, MenuTile.Game(GameTile.NewCourse),
             new MenuTile { Existing = GameTile.UnpublishedCourses, Label = "MY COURSES" });
         ui.MainMenu.SetBanner(new MenuBanner { Title = "OPENFAIRWAY", LogoPath = Asset("wordmark-banner.png") });

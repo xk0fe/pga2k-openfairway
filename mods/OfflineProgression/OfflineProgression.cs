@@ -24,9 +24,29 @@ public sealed class OfflineProgression : IFairwayMod
     private Settings _settings = new();
     private readonly HashSet<string> _known = new();
     private string _knownPath = "";
-    private bool _primed;
     private long _nextCheck;
     private string? _pendingNotice;
+    private bool _primed;
+    private bool Standalone => _ctx.Game.Id is "pga2k21" or "pga2k23";
+    private string ProgressFile => Path.Combine(_ctx.DataDirectory, "progress.json");
+    private LocalProgress _local = new();
+
+    private void PublishProgress() => _ctx.Actions.Invoke("climb.progress", $"{_local.Golfer},{_local.Equipment}");
+
+    private bool Award(int golfer, int gear, string? round = null)
+    {
+        try
+        {
+            if (!_local.Award(ProgressFile, golfer, gear, round)) return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OverflowException)
+        {
+            _ctx.Log.Warn("Could not save local XP: " + e.Message);
+            return false;
+        }
+        PublishProgress();
+        return true;
+    }
 
     public string Id => "openfairway.offlineprogression";
 
@@ -44,8 +64,22 @@ public sealed class OfflineProgression : IFairwayMod
         _ctx = ctx;
         _rt = ctx.Runtime;
         _settings = LoadSettings();
-        _knownPath = Path.Combine(ctx.DataDirectory, "rounds.txt");
-        if (File.Exists(_knownPath)) foreach (var id in File.ReadAllLines(_knownPath)) if (id.Length > 0) _known.Add(id);
+        if (Standalone)
+        {
+            Directory.CreateDirectory(ctx.DataDirectory);
+            try { _local = LocalProgress.Load(ProgressFile); }
+            catch (Exception e) { ctx.Log.Warn("Local XP file unreadable, progression paused: " + e.Message); return; }
+            ctx.Actions.Register("progress.read", PublishProgress);
+            if (_settings.GolferXp) ctx.Actions.Register("player.addxp", arg =>
+            {
+                if (int.TryParse(arg, out var amount) && amount > 0) Award(amount, 0);
+            });
+        }
+        else
+        {
+            _knownPath = Path.Combine(ctx.DataDirectory, "rounds.txt");
+            if (File.Exists(_knownPath)) foreach (var id in File.ReadAllLines(_knownPath)) if (id.Length > 0) _known.Add(id);
+        }
         ctx.MainThread.Update += Tick;
         ctx.Log.Info($"Offline progression at {_settings.Rate:0.##}x.");
     }
@@ -97,6 +131,15 @@ public sealed class OfflineProgression : IFairwayMod
         foreach (var card in cards)
         {
             if (!card.Complete || !card.Mine || card.HolesPlayed == 0 || !_known.Add(card.Id)) continue;
+            if (Standalone)
+            {
+                var gear = (int)Math.Round(card.HolesPlayed * EquipmentXpPerHole * _settings.Rate);
+                var player = _settings.GolferXp ? (int)Math.Round(card.HolesPlayed * GolferXpPerHole * _settings.Rate) : 0;
+                if (Award(player, gear, card.Id))
+                    _pendingNotice = $"Local golfer +{player} XP and equipment +{gear} XP. Check The Climb's Pro Shop for new clubs.";
+                else if (!_local.Rounds.Contains(card.Id)) _known.Remove(card.Id);
+                continue;
+            }
             Reward(card);
             try { File.AppendAllLines(_knownPath, new[] { card.Id }); } catch (IOException) { }
         }
@@ -131,7 +174,7 @@ internal static class Scorecards
     public static List<Card> Read(IGameRuntime rt)
     {
         var result = new List<Card>();
-        if (_get == IntPtr.Zero)
+        if (_get == IntPtr.Zero || _userId == IntPtr.Zero)
         {
             _class = rt.FindClass("HB.Golf", "", "Scorecard");
             _user = rt.FindClass("HB.Golf", "", "User");

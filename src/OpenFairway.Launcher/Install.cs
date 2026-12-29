@@ -109,7 +109,7 @@ namespace OpenFairway.Launcher
             CopyFolder(Path.Combine(Home, "core"), Path.Combine(home, "core"));
             CopyFolder(Path.Combine(Home, "dotnet"), Path.Combine(home, "dotnet"));
             foreach (var file in LauncherFiles) File.Copy(Path.Combine(Home, file), Path.Combine(home, file), true);
-            var installed = new List<string> { "version.dll", "doorstop_config.ini", @"OpenFairway\core", @"OpenFairway\dotnet", @"OpenFairway\appid.txt" };
+            var installed = new List<string> { edition.LoaderName, "doorstop_config.ini", @"OpenFairway\core", @"OpenFairway\dotnet", @"OpenFairway\appid.txt" };
             installed.AddRange(LauncherFiles.Select(f => @"OpenFairway\" + f));
 
             foreach (var (folder, source) in BundledMods())
@@ -131,7 +131,7 @@ namespace OpenFairway.Launcher
             File.WriteAllText(Path.Combine(gameDir, "doorstop_config.ini"), LoaderConfig, Encoding.ASCII);
             File.WriteAllLines(Path.Combine(home, "installed-files.txt"), installed, new UTF8Encoding(true));
             // The loader goes in last, once everything it starts is in place.
-            File.Copy(LoaderDll, Path.Combine(gameDir, "version.dll"), true);
+            File.Copy(LoaderDll, Path.Combine(gameDir, edition.LoaderName), true);
             return new Install(home);
         }
 
@@ -219,7 +219,7 @@ namespace OpenFairway.Launcher
         public string SettingsFile => Path.Combine(Home, "launcher.json");
         public string Ini => Path.Combine(GameDir, "doorstop_config.ini");
         public string GameExe => Path.Combine(GameDir, Edition.ExeName);
-        public string LoaderDll => Path.Combine(GameDir, "version.dll");
+        public string LoaderDll => Path.Combine(GameDir, Edition.LoaderName);
         public string CoreDll => Path.Combine(Home, "core", "OpenFairway.Core.dll");
         private string DisabledFile => Path.Combine(Home, "disabled-mods.txt");
 
@@ -240,23 +240,36 @@ namespace OpenFairway.Launcher
         public bool GameInstalled => File.Exists(GameExe);
         public bool CoreInstalled => File.Exists(CoreDll) && File.Exists(Path.Combine(Home, "dotnet", "coreclr.dll"));
         public bool LoaderInstalled => File.Exists(LoaderDll) && File.Exists(Ini);
-        /// <summary>The installer never uses winhttp.dll, so one there belongs to another loader.</summary>
-        public bool OtherLoader => File.Exists(Path.Combine(GameDir, "winhttp.dll"));
+        /// <summary>Only one proxy can be active in a game folder.</summary>
+        public bool OtherLoader => File.Exists(Path.Combine(GameDir, Edition.UseWinHttp ? "version.dll" : "winhttp.dll"));
 
         public Process? GameProcess()
         {
-            var found = Process.GetProcessesByName(ProcessName);
-            for (var i = 1; i < found.Length; i++) found[i].Dispose();
-            return found.Length > 0 ? found[0] : null;
+            // In particular, golf.exe is also used by unrelated games.
+            Process? match = null;
+            foreach (var process in Process.GetProcessesByName(ProcessName))
+            {
+                try
+                {
+                    if (match == null && string.Equals(process.MainModule?.FileName, GameExe, StringComparison.OrdinalIgnoreCase))
+                    {
+                        match = process;
+                        continue;
+                    }
+                }
+                catch (InvalidOperationException) { } // Exited while checking.
+                catch (System.ComponentModel.Win32Exception) { }
+                process.Dispose();
+            }
+            return match;
         }
 
         public bool GameRunning
         {
             get
             {
-                var found = Process.GetProcessesByName(ProcessName);
-                foreach (var p in found) p.Dispose();
-                return found.Length > 0;
+                using var game = GameProcess();
+                return game != null;
             }
         }
 
@@ -409,6 +422,7 @@ namespace OpenFairway.Launcher
                     SteamAppId = Json.Str(e, "steamAppId"),
                     InstallDir = Json.Str(e, "installDir"),
                     Executable = Json.Str(e, "executable"),
+                    UseWinHttp = e.TryGetValue("useWinHttp", out var http) && http is true,
                     OfficialHosts = Json.Arr(e.TryGetValue("officialHosts", out var hosts) ? hosts : null).OfType<string>().ToArray(),
                 });
                 GameEditions.Use(editions);

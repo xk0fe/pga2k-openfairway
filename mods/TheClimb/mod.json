@@ -1,8 +1,9 @@
 {
   "name": "The Climb",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "OpenFairway",
-  "games": ["pga2k25"],
-  "description": "A story career with management. Start as a club amateur with a day job; each week train, work, rest and enter the tournament, whose final round you play as a real round on the event's course. Build a home base, a bag and a team, sign sponsors, and climb six levels to the World Tour.",
+  "openfairway": "0.7.0",
+  "games": ["pga2k25", "pga2k23", "pga2k21"],
+  "description": "Work playable 3D shifts, build a bag of original clubs, train, hire a team and rise from club amateur to World Tour. Play tournament finals on courses in your game.",
   "icon": "HUD_TrophyCount_Icon"
 }
