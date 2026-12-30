@@ -14,6 +14,35 @@ public sealed partial class TheClimb
     private int _roamDrawn = -1, _roamChosen = -1;
     private double _roamLast;
     private bool _roamHeld = true;
+    private RoamCast? _cast;
+    private bool _castTried;
+    private double _castSince;
+
+    /// <summary>Has the game make up the people of the job, a little each frame. True once roaming can begin:
+    /// they are ready, or the game cannot make them here and copies of the golfer stand in.</summary>
+    private bool CastReady()
+    {
+        var now = _ctx.MainThread.Time;
+        if (!_castTried)
+        {
+            _castTried = true;
+            _castSince = now;
+            try { _cast = new RoamCast(_ctx.Runtime, RoamJob.People(Job.Key), Job.Key.Aggregate(17, (h, c) => h * 31 + c) & 0xFFFFF); }
+            catch (Exception e) { _ctx.Log.Info("People for the job are copies of the golfer: " + e.Message); }
+        }
+        if (_cast == null) return true;
+        _cast.Tick(now);
+        if (!_cast.Settled && now - _castSince < 20) return false;
+        if (_cast.Problem != null) _ctx.Log.Info($"Made up {_cast.Ready} people for the job, the rest are copies of the golfer: {_cast.Problem}");
+        return true;
+    }
+
+    private void DropCast()
+    {
+        _cast?.Dispose();
+        _cast = null;
+        _castTried = false;
+    }
 
     /// <summary>Takes the round over for the job. False when this course or build cannot be walked, in which
     /// case the shift falls back to its golf task.</summary>
@@ -21,9 +50,10 @@ public sealed partial class TheClimb
     {
         try
         {
-            _roam = new Roam(_ctx.Runtime, _ctx.Game.Id);
+            _roam = new Roam(_ctx.Runtime, _ctx.Game.Id, _cast);
             _roamJob = RoamJob.For(Job.Key);
             _roamJob.Begin(_roam);
+            if (_roam.Trouble != null) _ctx.Log.Info("Free roaming: " + _roam.Trouble);
         }
         catch (Exception e)
         {
@@ -31,6 +61,7 @@ public sealed partial class TheClimb
             _roam?.Dispose();
             _roam = null;
             _roamJob = null;
+            DropCast();
             return false;
         }
         _jobHud?.Close();
@@ -51,6 +82,7 @@ public sealed partial class TheClimb
         _roam?.Dispose();
         _roam = null;
         _roamJob = null;
+        DropCast();
         _roamScreen?.Close();
         if (_courseShift is not { } shift) return;
         if (!complete) { EndCourseShift(); return; }
@@ -94,7 +126,7 @@ public sealed partial class TheClimb
             }
             _roamChosen = input.Choice;
             if (_roam != roam) return;
-            roam.Update(dt, roam.Dialog == null ? input.Move : Vector2.Zero, input.Look);
+            roam.Update(dt, roam.Dialog == null ? input.Move : Vector2.Zero, input.Look, input.Run);
             job.Tick();
             if (job.Done) { EndRoam(true); return; }
             if (roam.Version != _roamDrawn)
@@ -130,8 +162,8 @@ public sealed partial class TheClimb
             c.Label(74, 60, 650, 30, Job.Name.ToUpperInvariant() + (job.Tips > 0 ? $"     TIPS {Money(job.Tips)}" : ""), 18, Gold, UiAlign.Left, true);
             c.Label(74, 94, 650, 40, job.Objective, 26, Ink, UiAlign.Left, true);
             if (job.Note.Length > 0) c.Label(74, 140, 650, 34, job.Note, 20, Soft);
-            c.Panel(48, 992, 1010, 44, 0x112133C8, 8);
-            c.Label(70, 992, 970, 44, "WASD / LEFT STICK  WALK      ARROWS / RIGHT STICK  LOOK      E / A  TALK      ESC / B  LEAVE", 16, Dim, UiAlign.Left, true);
+            c.Panel(48, 992, 1250, 44, 0x112133C8, 8);
+            c.Label(70, 992, 1210, 44, "WASD / LEFT STICK  WALK      SHIFT / RT  RUN      ARROWS / RIGHT STICK  LOOK      E / A  TALK      ESC / B  LEAVE", 16, Dim, UiAlign.Left, true);
         }
         if (roam.Dialog is not { } dialog)
         {

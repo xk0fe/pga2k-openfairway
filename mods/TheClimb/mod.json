@@ -1,6 +1,6 @@
 {
   "name": "The Climb",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "author": "OpenFairway",
   "openfairway": "0.7.1",
   "games": ["pga2k25", "pga2k23", "pga2k21"],

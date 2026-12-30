@@ -25,9 +25,23 @@ internal sealed unsafe class RoamEngine
         ["Collider"] = ("UnityEngine.PhysicsModule", "UnityEngine"),
         ["Player"] = ("HB.Golf", ""), ["PlayerModel"] = ("HB.Golf", ""), ["CameraManager"] = ("HB.Golf", ""),
         ["PlayerAnimation"] = ("HB.Golf", "HB.Golf.Animation"),
+        ["PlayerAssetsLoadManager"] = ("HB.Golf", ""), ["ModelPreferences"] = ("HB.Golf", ""),
     };
 
     internal RoamEngine(IGameRuntime rt) => Rt = rt;
+
+    private static readonly HashSet<IntPtr> Held = new();
+
+    /// <summary>
+    /// For every game object that is remembered from one frame to the next. The game cannot see what is
+    /// remembered here, and clears away objects nobody on its side refers to: most of what the engine hands
+    /// out (bones, bodies, cameras, materials) is such an object. Used after that, it takes the game down.
+    /// </summary>
+    internal IntPtr Keep(IntPtr obj)
+    {
+        if (obj != IntPtr.Zero && Held.Add(obj)) Rt.Pin(obj);
+        return obj;
+    }
 
     internal IntPtr Class(string name)
     {
@@ -99,6 +113,30 @@ internal sealed unsafe class RoamEngine
     {
         byte inactive = 1;
         return Rt.ReadArray(Call("GameObject", "GetComponentsInChildren(System.Type,System.Boolean)", gameObject, Type(type), (IntPtr)(&inactive)));
+    }
+
+    /// <summary>
+    /// What keeps hair and headwear on a character: scripts that copy the skeleton onto the part's own
+    /// bones. They do it before a pose is changed here, so they are asked again afterwards.
+    /// </summary>
+    internal (IntPtr Script, IntPtr Copy)[] Followers(IntPtr gameObject)
+    {
+        var found = new List<(IntPtr, IntPtr)>();
+        foreach (var script in ComponentsBelow(gameObject, "MonoBehaviour"))
+        {
+            if (!Alive(script)) continue;
+            var kind = Rt.GetClass(script);
+            if (!Rt.GetClassName(kind).EndsWith("TransformCopy", StringComparison.Ordinal)) continue;
+            var copy = Rt.FindMethod(kind, "CopyTransforms()", 0);
+            if (copy != IntPtr.Zero) found.Add((Keep(script), copy));
+        }
+        return found.ToArray();
+    }
+
+    internal void Follow((IntPtr Script, IntPtr Copy)[] followers)
+    {
+        foreach (var (script, copy) in followers)
+            if (Alive(script) && Enabled(script)) Rt.Invoke(copy, script);
     }
 
     internal void Destroy(IntPtr obj)

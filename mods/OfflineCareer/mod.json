@@ -1,6 +1,6 @@
 {
   "name": "Offline Career",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "author": "OpenFairway",
   "games": ["pga2k25", "pga2k23", "pga2k21"],
   "openfairway": "0.7.0",

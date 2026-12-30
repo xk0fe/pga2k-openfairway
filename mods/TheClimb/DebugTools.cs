@@ -28,7 +28,13 @@ public sealed partial class TheClimb
         ctx.Actions.Register("climb.roam", arg =>
         {
             var p = arg.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            RoamInput.Forced = p.Length < 5 ? null : (new System.Numerics.Vector2(p[0], p[1]), p[2], p[3] != 0, (int)p[4]);
+            RoamInput.Forced = p.Length < 5 ? null : (new System.Numerics.Vector2(p[0], p[1]), p[2], p[3] != 0, (int)p[4], p.Length > 5 && p[5] != 0);
+        });
+
+        // Swings the roaming camera round the golfer, in degrees, to see them from the side or the front.
+        ctx.Actions.Register("climb.roamcam", arg =>
+        {
+            if (_roam != null) _roam.Orbit = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture) * MathF.PI / 180;
         });
 
         // Where the roaming golfer is, who is near and what the job wants, for the log.
@@ -49,8 +55,7 @@ public sealed partial class TheClimb
             _state.Energy = 100;
             _state.ActionsLeft = Math.Max(1, _state.ActionsLeft);
             var course = ThisWeek.Course ?? ctx.Ui.Courses.All[0];
-            _courseShift = new CourseShift(course, _rounds.CurrentIds(), 0) { EnteredMatch = true, RoamTried = true };
-            if (!BeginRoam()) EndCourseShift();
+            _courseShift = new CourseShift(course, _rounds.CurrentIds(), 0) { EnteredMatch = true, RoamTried = true, Direct = true };
         });
 
         // Puts the roaming golfer on the job's current marker.
@@ -61,6 +66,15 @@ public sealed partial class TheClimb
         {
             var npc = _roam?.People.FirstOrDefault(n => n.Name.StartsWith(arg, StringComparison.OrdinalIgnoreCase));
             if (npc != null) _roam!.Jump(npc.Position + new System.Numerics.Vector3(1.4f, 0, 0));
+        });
+
+        // Walks the roaming golfer to a person, or to the job's marker with "-": "name" or "name,run".
+        ctx.Actions.Register("climb.roamwalk", arg =>
+        {
+            if (_roam is not { } roam) return;
+            var p = arg.Split(',');
+            var to = roam.People.FirstOrDefault(n => n.Name.StartsWith(p[0], StringComparison.OrdinalIgnoreCase))?.Position ?? roam.Target;
+            roam.Walk = to is { } at ? (at, p.Length > 1) : null;
         });
 
         // A page of every drawing primitive, to check the toolkit against the running game.

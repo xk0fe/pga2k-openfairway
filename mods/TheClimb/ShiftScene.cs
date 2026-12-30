@@ -55,7 +55,9 @@ internal sealed unsafe class ShiftScene : IDisposable
     private IntPtr Empty() => _rt.NewObject(Class("GameObject"), ".ctor(System.String)", _rt.NewString("OpenFairway Shift"));
     private IntPtr Place(IntPtr go, IntPtr parent, Vector3 position)
     {
+        // Kept from frame to frame, and the game cannot see what is remembered here: it would clear the object away.
         var t = Call("GameObject", "get_transform", go);
+        _rt.Pin(t);
         byte keep = 0;
         Call("Transform", "SetParent(UnityEngine.Transform,System.Boolean)", t, parent, (IntPtr)(&keep));
         Set("GameObject", go, "layer", Layer);
@@ -66,6 +68,7 @@ internal sealed unsafe class ShiftScene : IDisposable
     {
         if (_paint.TryGetValue(rgb, out var mat)) return mat;
         mat = _rt.NewObject(Class("Material"), ".ctor(UnityEngine.Shader)", _shader);
+        _rt.Pin(mat);
         _paint.Add(rgb, mat);
         var color = new Vector4(rgb >> 16, rgb >> 8 & 255, rgb & 255, 255) / 255;
         if (_unlit)
@@ -161,10 +164,13 @@ internal sealed unsafe class ShiftScene : IDisposable
         // depth-writing pass there so the stage needs no changes to the host lights.
         _unlit = game != "pga2k21";
         _shader = Call("Shader", "Find", IntPtr.Zero, _rt.NewString(_unlit ? "Hidden/Internal-Colored" : "Standard"));
+        if (_shader != IntPtr.Zero) _rt.Pin(_shader);
         if (_shader == IntPtr.Zero) throw new InvalidOperationException("No supported scene material");
         _colliderClass = _rt.FindClass("UnityEngine.PhysicsModule", "UnityEngine", "Collider");
         _root = Empty();
         _stage = Call("GameObject", "get_transform", _root);
+        _rt.Pin(_root);
+        _rt.Pin(_stage);
         Move(_stage, new(350, 140, 350));
         var eye = Empty();
         var mount = Place(eye, _stage, new(0, 18, -15.3f));

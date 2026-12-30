@@ -16,6 +16,8 @@ internal sealed class Npc
     internal float Yaw, HomeYaw;
     internal IntPtr Object, Transform;
     internal Puppet Puppet = null!;
+    internal RoamGaze? Gaze;
+    internal float Height = 1;
     internal bool Facing;
 }
 
@@ -27,19 +29,17 @@ internal sealed record RoamDialog(string Speaker, string Role, string Text, (str
 /// and the round carries on from the shot it was waiting for.</summary>
 internal sealed unsafe class Roam : IDisposable
 {
-    internal const int Idle = 0, Walk = 1, Look = 2, Nod = 3, Wave = 4, Cheer = 5, Shake = 6, Swing = 7, Tracks = 8;
+    internal const int Idle = 0, Look = 1, Nod = 2, Wave = 3, Cheer = 4, Shake = 5, Swing = 6, Tracks = 7;
 
     /// <summary>Clip names per game. {G} is Male or Female. The first name that is loaded wins. Only the idle
-    /// is required. The walk is a stretch of a longer clip that loops cleanly. A game that has no walk loaded
-    /// during a round gets a gait made here in code instead.</summary>
-    private sealed record Profile(float WalkFrom, float WalkTo, float Stride, string[][] Clips, bool Fitted = false);
+    /// is required. Walking and running are not clips: <see cref="RoamGait"/> makes them.</summary>
+    private sealed record Profile(string[][] Clips);
 
     private static readonly Dictionary<string, Profile> Profiles = new()
     {
-        ["pga2k21"] = new(.4f, 1.6f, 1.22f, new[]
+        ["pga2k21"] = new(new[]
         {
             new[] { "{G}_Driver&Iron_StandingIdle_01", "{G}_Putter_StandingIdle_01" },
-            new[] { "{G}_Putter_Trans_Walk_GripHold_ToStanding_01", "{G}_Putter_Trans_Walk_ShaftHold_ToStanding_01" },
             new[] { "{G}_Driver_CasualIdle(lookAround)", "{G}_Putter_CasualIdle(lookAround)" },
             new[] { "{G}_Putter_React_Pos_Low_HeadNod_01" },
             new[] { "{G}_Putter_React_Neu_Low_QuickWaveToCrowd_01", "{G}_Putter_React_Neu_Low_WaveToCrowd_01" },
@@ -51,10 +51,9 @@ internal sealed unsafe class Roam : IDisposable
         ["pga2k25"] = Later,
     };
 
-    private static Profile Later => new(0, 1, 1, Fitted: true, Clips: new[]
+    private static Profile Later => new(new[]
     {
         new[] { "Driver_StandingIdle", "Iron_StandingIdle", "Putter_StandingIdle" },
-        Array.Empty<string>(),
         new[] { "Driver_BreakoutIdle_LookAdjustGrip", "Iron_BreakoutIdle_LookAdjustGrip" },
         new[] { "Iron_BreakoutIdle_LookAdjustGrip", "Putter_BreakoutIdle_Look" },
         new[] { "NPC_GenericBreakOut01", "Driver_BreakoutIdle_Shuffle" },
@@ -65,7 +64,8 @@ internal sealed unsafe class Roam : IDisposable
 
     private readonly RoamEngine _e;
     private readonly Profile _profile;
-    private readonly IntPtr _body, _bodyObject, _animator, _positioning, _manager, _shotCamera, _camera, _terrain;
+    private readonly IntPtr _body, _bodyObject, _animator, _positioning, _manager, _shotCamera, _camera, _terrain, _grip;
+    private readonly RoamCast? _cast;
     private readonly IntPtr[] _clips = new IntPtr[Tracks];
     private readonly List<Npc> _people = new();
     private readonly List<IntPtr> _objects = new(), _materials = new(), _lines = new();
@@ -86,13 +86,14 @@ internal sealed unsafe class Roam : IDisposable
     private readonly List<IntPtr> _solvers = new();
     private RoamDialog? _stashed;
 
-    // A walk made in code, for games that load no walking clip during a round.
-    private const int Joints = 7; // the humanoid bones from the hips to the feet
-    private readonly IntPtr[] _bones = new IntPtr[Joints];
-    private readonly Quaternion[] _rest = new Quaternion[Joints];
-    private readonly Quaternion[] _bent = new Quaternion[Joints];
-    private readonly bool _gaitOnly;
-    private float _gait, _phase;
+    private readonly RoamGait _gait;
+    private Vector3 _heading;
+    private float _speed;
+    private float? _turnTo;
+    /// <summary>Test hook: swings the camera round the golfer by this much, to see the stride from the side.</summary>
+    internal float Orbit;
+    /// <summary>Test hook: somewhere for the golfer to walk or run to without a hand on the controls.</summary>
+    internal (Vector3 To, bool Run)? Walk;
 
     internal readonly Random Random = new();
     internal RoamDialog? Dialog { get; private set; }
@@ -102,12 +103,13 @@ internal sealed unsafe class Roam : IDisposable
     internal Vector3? Target;
     internal Vector3 Position => _position;
     internal IReadOnlyList<Npc> People => _people;
-    internal float WalkSpeed = 1.75f;
     internal const float Reach = 2.6f, Range = 70;
 
     /// <summary>The way a golfer stands to hit down the hole, as a turn from the hole's direction.</summary>
     internal float Address { get; }
     internal bool Female { get; }
+    /// <summary>Something small that did not work, for the log. The job carries on without it.</summary>
+    internal string? Trouble { get; private set; }
     internal Puppet.Move IdleMove => new(Idle, 0, _me.Lengths[Idle], true);
     internal Puppet.Move Loop(int track) => new(track, 0, _me.Lengths[track], true);
     internal Puppet.Move Once(int track, float rate = 1) => new(track, 0, _me.Lengths[track], false, rate);
@@ -144,21 +146,35 @@ internal sealed unsafe class Roam : IDisposable
         catch (Exception) { return false; }
     }
 
-    internal Roam(IGameRuntime rt, string game)
+    /// <summary>The model of the golfer of the round, or nothing when there is no round.</summary>
+    internal static IntPtr Golfer(RoamEngine e) => Find(e, out var model, out _, out _, out _) ? model : IntPtr.Zero;
+
+    /// <param name="cast">People made up for the job. Without them, or once they run out, people are copies
+    /// of the golfer in other colours.</param>
+    internal Roam(IGameRuntime rt, string game, RoamCast? cast = null)
     {
         _e = new RoamEngine(rt);
+        _cast = cast;
         if (!Profiles.TryGetValue(game, out var profile)) throw new InvalidOperationException("No roaming profile for " + game);
         _profile = profile;
         if (!Find(_e, out var model, out _animator, out _manager, out _shotCamera)) throw new InvalidOperationException("The golfer is not on the course");
-        _bodyObject = _e.ObjectOf(_animator);
-        _body = _e.TransformOf(_animator);
+        _e.Keep(_animator);
+        _e.Keep(_manager);
+        _e.Keep(_shotCamera);
+        _bodyObject = _e.Keep(_e.ObjectOf(_animator));
+        _body = _e.Keep(_e.TransformOf(_animator));
+        // The bone the club is held by, to hand people a copy of the golfer's club.
+        try { _grip = _e.Keep(rt.GetField<IntPtr>(model, rt.GetClass(model), "propBone")); }
+        catch (Exception) { _grip = IntPtr.Zero; }
         _layer = RoamEngine.Value<int>(_e.Call("GameObject", "get_layer", _bodyObject));
         _positioning = rt.FindObjectsOfType(_e.Class("PlayerAnimation")).FirstOrDefault(p => _e.Alive(p)
             && RoamEngine.Value<byte>(_e.Call("Transform", "IsChildOf", _body, _e.TransformOf(p))) != 0);
         if (_positioning == IntPtr.Zero) throw new InvalidOperationException("The golfer cannot be released");
+        _e.Keep(_positioning);
         _camera = _e.ComponentsBelow(_e.ObjectOf(_manager), "Camera").FirstOrDefault(c => _e.Enabled(c));
         if (_camera == IntPtr.Zero) _camera = _e.Call("Camera", "get_main", IntPtr.Zero);
         if (!_e.Alive(_camera)) throw new InvalidOperationException("No camera to borrow");
+        _e.Keep(_camera);
 
         _origin = _position = _e.Position(_body);
         _startTurn = _e.Rotation(_body);
@@ -179,6 +195,7 @@ internal sealed unsafe class Roam : IDisposable
             (best, _terrain, _terrainBase) = (gap, terrain, basis);
         }
         if (_terrain == IntPtr.Zero || best > 3) throw new InvalidOperationException("No ground to walk on");
+        _e.Keep(_terrain);
         _teeLift = _origin.Y - (Sample(_terrain, _origin) + _terrainBase);
 
         var names = new Dictionary<string, IntPtr>();
@@ -207,31 +224,24 @@ internal sealed unsafe class Roam : IDisposable
             if (_clips[Idle] != IntPtr.Zero) break;
         }
         if (_clips[Idle] == IntPtr.Zero) throw new InvalidOperationException("Standing animations are not loaded");
-        _gaitOnly = _clips[Walk] == IntPtr.Zero;
-        if (_gaitOnly)
-            for (var i = 0; i < Joints; i++)
-            {
-                _bones[i] = _e.Call("Animator", "GetBoneTransform", _animator, (IntPtr)(&i));
-                if (_bones[i] == IntPtr.Zero && i is >= 1 and <= 4) throw new InvalidOperationException("The golfer has no legs to walk on");
-            }
-        for (var i = 0; i < Tracks; i++) if (_clips[i] == IntPtr.Zero) _clips[i] = _clips[Idle];
+        for (var i = 0; i < Tracks; i++) _clips[i] = _e.Keep(_clips[i] == IntPtr.Zero ? _clips[Idle] : _clips[i]);
 
         try
         {
+            _gait = new RoamGait(_e, _animator, _grip, Ground);
             _me = new Puppet(_e, _animator, _clips, new Puppet.Move(Idle, 0, 1, true));
             _me.Play(IdleMove);
             _e.Set("PlayerAnimation", _positioning, "DisableAutoPositioning", (byte)1);
-            // The later games also bend the arms and plant the feet for the shot. Away from the tee that
-            // keeps the golfer reaching for the ball.
-            if (_profile.Fitted)
-                foreach (var script in _e.ComponentsBelow(_bodyObject, "MonoBehaviour"))
-                {
-                    if (!_e.Alive(script) || !_e.Enabled(script)) continue;
-                    var kind = rt.GetClassName(rt.GetClass(script));
-                    if (!kind.Contains("IK") && !kind.Contains("FootStability")) continue;
-                    _e.Enable(script, false);
-                    _solvers.Add(script);
-                }
+            // The games bend the arms and plant the feet themselves, for the shot. Away from the tee that
+            // keeps the golfer reaching for the ball, and it would undo the stride made here.
+            foreach (var script in _e.ComponentsBelow(_bodyObject, "MonoBehaviour"))
+            {
+                if (!_e.Alive(script) || !_e.Enabled(script)) continue;
+                var kind = rt.GetClassName(rt.GetClass(script));
+                if (!kind.Contains("IK") && !kind.Contains("FootStability")) continue;
+                _e.Enable(script, false);
+                _solvers.Add(_e.Keep(script));
+            }
             _managerWasOn = _e.Enabled(_manager);
             _shotCameraWasOn = _e.Enabled(_shotCamera);
             _e.Enable(_manager, false);
@@ -241,7 +251,7 @@ internal sealed unsafe class Roam : IDisposable
             {
                 if (!_e.Alive(line) || !_e.Flag("Renderer", "get_enabled", line)) continue;
                 _e.Set("Renderer", line, "enabled", (byte)0);
-                _lines.Add(line);
+                _lines.Add(_e.Keep(line));
             }
         }
         catch
@@ -300,33 +310,77 @@ internal sealed unsafe class Roam : IDisposable
                 : Tops.Any(name.Contains) ? look.Shirt
                 : Bottoms.Any(name.Contains) ? look.Trousers : null;
             if (colour == null) continue;
-            var own = _e.Call("Renderer", "get_material", renderer);
+            var own = _e.Keep(_e.Call("Renderer", "get_material", renderer));
             _materials.Add(own);
             Colour(own, colour.Value);
         }
     }
 
-    /// <summary>Adds a person at a spot, facing the tee unless told otherwise.</summary>
-    internal Npc Add(string name, string role, float right, float ahead, NpcLook look, float? facing = null)
+    /// <summary>A copy of the golfer's body that runs none of the golfer's own logic: no swing, no auto
+    /// placing, no aim. Scripts that only keep hair and cloth on the body stay on.</summary>
+    private IntPtr Double()
     {
         var copy = _e.Call("Object", "Instantiate(UnityEngine.Object)", IntPtr.Zero, _bodyObject);
         if (copy == IntPtr.Zero) throw new InvalidOperationException("The golfer model could not be copied");
-        _objects.Add(copy);
-        // The copy must not run the golfer's own logic: no swing, no auto placing, no aim.
-        // Scripts that only keep hair and cloth on the body stay on.
         foreach (var script in _e.ComponentsBelow(copy, "MonoBehaviour"))
         {
             var kind = _e.Rt.GetClassName(_e.Rt.GetClass(script));
             if (!Cosmetic.Any(kind.Contains)) _e.Enable(script, false);
         }
-        var npc = new Npc { Name = name, Role = role, Object = copy, Transform = _e.Call("GameObject", "get_transform", copy), Position = Spot(right, ahead) };
+        return copy;
+    }
+
+    /// <summary>Puts a copy of the golfer's club in a person's hand. A made-up person comes without one.</summary>
+    private void Arm(IntPtr person)
+    {
+        if (!_e.Alive(_grip)) return;
+        var bone = _e.Name(_grip);
+        var hand = _e.ComponentsBelow(person, "Transform").FirstOrDefault(t => _e.Name(t) == bone);
+        if (hand == IntPtr.Zero) return;
+        var held = RoamEngine.Value<int>(_e.Call("Transform", "get_childCount", _grip));
+        for (var i = 0; i < held; i++)
+        {
+            var source = _e.Call("Transform", "GetChild", _grip, (IntPtr)(&i));
+            var part = _e.ObjectOf(source);
+            if (_e.ComponentsBelow(part, "Renderer").Length == 0) continue;
+            var club = _e.Call("Object", "Instantiate(UnityEngine.Object)", IntPtr.Zero, part);
+            if (club == IntPtr.Zero) continue;
+            foreach (var script in _e.ComponentsBelow(club, "MonoBehaviour")) _e.Enable(script, false);
+            // In the same place in this hand as in the golfer's.
+            var grip = _e.Call("GameObject", "get_transform", club);
+            byte stay = 0;
+            _e.Call("Transform", "SetParent(UnityEngine.Transform,System.Boolean)", grip, hand, (IntPtr)(&stay));
+            _e.Set("Transform", grip, "localPosition", RoamEngine.Value<Vector3>(_e.Call("Transform", "get_localPosition", source)));
+            _e.Set("Transform", grip, "localRotation", RoamEngine.Value<Quaternion>(_e.Call("Transform", "get_localRotation", source)));
+            _e.Set("Transform", grip, "localScale", RoamEngine.Value<Vector3>(_e.Call("Transform", "get_localScale", source)));
+        }
+    }
+
+    /// <summary>Adds a person at a spot, facing the tee unless told otherwise. The name depends on who turns
+    /// up: a made-up man or woman, or else a copy of the golfer.</summary>
+    internal Npc Add(string woman, string man, string role, float right, float ahead, NpcLook look, float? facing = null)
+    {
+        var person = _cast?.Take();
+        var copy = _e.Keep(person?.Body ?? Double());
+        _objects.Add(copy);
+        if (person != null)
+        {
+            byte on = 1;
+            _e.Call("GameObject", "SetActive", copy, (IntPtr)(&on));
+            try { Arm(copy); } catch (Exception e) { Trouble = "no club for the people: " + e.Message; }
+        }
+        var name = (person?.Female ?? Female) ? woman : man;
+        var npc = new Npc { Name = name, Role = role, Object = copy, Transform = _e.Keep(_e.Call("GameObject", "get_transform", copy)), Position = Spot(right, ahead) };
         var away = _origin - npc.Position;
         npc.Yaw = npc.HomeYaw = facing is { } offset ? _downrange + offset : MathF.Atan2(away.X, away.Z);
-        _e.Set("Transform", npc.Transform, "localScale", new Vector3(look.Height));
+        _e.Set("Transform", npc.Transform, "localScale", new Vector3((person?.Scale ?? 1) * look.Height));
         _e.Place(npc.Transform, npc.Position, npc.Yaw);
-        Dress(copy, look);
+        // Somebody made up wears their own clothes. A copy of the golfer is told apart by colour.
+        if (person == null) Dress(copy, look);
         var animator = _e.Call("GameObject", "GetComponent(System.Type)", copy, _e.Type("Animator"));
         npc.Puppet = new Puppet(_e, animator, _clips, IdleMove);
+        npc.Height = (person?.Scale ?? 1) * look.Height;
+        try { npc.Gaze = new RoamGaze(_e, animator); } catch (InvalidOperationException) { }
         npc.Puppet.Seek((float)Random.NextDouble());
         _people.Add(npc);
         return npc;
@@ -351,7 +405,7 @@ internal sealed unsafe class Roam : IDisposable
         }
         if (source == IntPtr.Zero) source = spare;
         if (source == IntPtr.Zero) throw new InvalidOperationException("No material for props");
-        material = _e.Rt.NewObject(_e.Class("Material"), ".ctor(UnityEngine.Material)", source);
+        material = _e.Keep(_e.Rt.NewObject(_e.Class("Material"), ".ctor(UnityEngine.Material)", source));
         foreach (var texture in new[] { "_MainTex", "_BaseColorMap", "_BaseMap", "_BumpMap", "_NormalMap" })
         {
             var name = _e.Rt.NewString(texture);
@@ -366,7 +420,7 @@ internal sealed unsafe class Roam : IDisposable
     /// <summary>A small solid object: 0 sphere, 3 cube. Collisions are removed so it cannot disturb the round.</summary>
     internal IntPtr Prop(int shape, Vector3 at, Vector3 size, uint rgb)
     {
-        var prop = _e.Call("GameObject", "CreatePrimitive", IntPtr.Zero, (IntPtr)(&shape));
+        var prop = _e.Keep(_e.Call("GameObject", "CreatePrimitive", IntPtr.Zero, (IntPtr)(&shape)));
         _objects.Add(prop);
         _e.Destroy(_e.Call("GameObject", "GetComponent(System.Type)", prop, _e.Type("Collider")));
         _e.Set("GameObject", prop, "layer", _layer);
@@ -427,35 +481,60 @@ internal sealed unsafe class Roam : IDisposable
 
     internal bool Alive => !_disposed && _e.Alive(_body) && _e.Alive(_camera);
 
-    internal void Update(float dt, Vector2 move, float look)
+    internal void Update(float dt, Vector2 move, float look, bool run = false)
     {
+        if (Walk is { } walk && Dialog == null)
+        {
+            var to = walk.To - _position;
+            if (new Vector2(to.X, to.Z).Length() < 1.9f) Walk = null;
+            else
+            {
+                var bearing = MathF.Atan2(to.X, to.Z) - _view;
+                (move, run) = (new Vector2(MathF.Sin(bearing), MathF.Cos(bearing)), walk.Run);
+            }
+        }
         _view += look * 2.2f * dt;
-        var walking = false;
+        var pace = 0f;
         if (Dialog == null && move.Length() > .15f)
         {
-            if (move.Length() > 1) move = Vector2.Normalize(move);
-            var heading = RoamEngine.Right(_view) * move.X + RoamEngine.Forward(_view) * move.Y;
-            var next = _position + heading * WalkSpeed * dt;
+            // A stick pushed part of the way walks slowly.
+            var push = Math.Min(1, move.Length());
+            _heading = Vector3.Normalize(RoamEngine.Right(_view) * move.X + RoamEngine.Forward(_view) * move.Y);
+            pace = run ? RoamGait.RunSpeed : RoamGait.WalkSpeed * Math.Max(.4f, push);
+            _turnTo = null;
+        }
+        _speed = pace > _speed ? Math.Min(pace, _speed + (run ? 6.5f : 8) * dt) : Math.Max(pace, _speed - 10 * dt);
+        var before = _position;
+        if (_speed > 0)
+        {
+            var next = _position + _heading * _speed * dt;
             // People are solid, and the job stays around the tee.
             next = Clear(next);
             var out_ = new Vector2(next.X - _origin.X, next.Z - _origin.Z);
             if (out_.Length() > Range) { out_ = Vector2.Normalize(out_) * Range; next = new(_origin.X + out_.X, 0, _origin.Z + out_.Y); }
             next.Y = Ground(next);
             _position = next;
-            _yaw += Math.Clamp(RoamEngine.Turn(_yaw, MathF.Atan2(heading.X, heading.Z)), -9 * dt, 9 * dt);
-            // The camera drifts round behind the golfer unless it is being steered.
-            if (look == 0) _view += RoamEngine.Turn(_view, _yaw) * Math.Min(1, .9f * dt);
-            walking = true;
+            if (pace > 0)
+            {
+                var rate = (_speed > 2.6f ? 7 : 10) * dt;
+                _yaw += Math.Clamp(RoamEngine.Turn(_yaw, MathF.Atan2(_heading.X, _heading.Z)), -rate, rate);
+                // The camera drifts round behind the golfer unless it is being steered.
+                if (look == 0) _view += RoamEngine.Turn(_view, _yaw) * Math.Min(1, .9f * dt);
+            }
         }
-        if (_gaitOnly) Stride(dt, walking);
-        else
+        else if (_turnTo is { } goal)
         {
-            var stride = _profile.Stride / (_profile.WalkTo - _profile.WalkFrom);
-            _me.Play(walking ? new Puppet.Move(Walk, _profile.WalkFrom, _profile.WalkTo, true, WalkSpeed / stride)
-                : _me.Current.Loop || _me.Finished ? IdleMove : _me.Current);
-            _me.Update(dt);
-            _e.Place(_body, _position, _yaw);
+            var turn = RoamEngine.Turn(_yaw, goal);
+            _yaw += Math.Clamp(turn, -6 * dt, 6 * dt);
+            if (MathF.Abs(turn) < .01f) _turnTo = null;
         }
+        _me.Play(_me.Current.Loop || _me.Finished ? IdleMove : _me.Current);
+        _me.Update(dt);
+        _e.Place(_body, _position, _yaw);
+        // What the golfer looks at: whoever they talk to, or whoever is in reach.
+        var facing = Dialog != null ? _partner : Near;
+        _gait.Update(dt, _position, _yaw, dt > 0 ? (_position - before) / dt : Vector3.Zero,
+            facing is { } seen ? seen.Position + new Vector3(0, 1.58f * seen.Height, 0) : null);
 
         Npc? near = null;
         var nearest = Reach;
@@ -469,12 +548,14 @@ internal sealed unsafe class Roam : IDisposable
             var turn = Math.Clamp(RoamEngine.Turn(npc.Yaw, wanted), -4 * dt, 4 * dt);
             if (turn != 0) { npc.Yaw += turn; _e.Place(npc.Transform, npc.Position, npc.Yaw); }
             npc.Puppet.Update(dt);
+            // Heads follow the golfer walking by.
+            npc.Gaze?.Update(dt, npc.Yaw, distance < 7 && npc.Puppet.Current.Track is not Swing ? _position + new Vector3(0, 1.6f, 0) : null);
         }
         if (Dialog != null) near = null;
         if (near != Near) { Near = near; Version++; }
 
         // Third person: behind and above, never below the ground.
-        var want = _position - RoamEngine.Forward(_view) * 4.4f + new Vector3(0, 2.15f, 0);
+        var want = _position - RoamEngine.Forward(_view + Orbit) * Mix(4.4f, 5.3f, _speed / RoamGait.RunSpeed) + new Vector3(0, 2.15f, 0);
         var aim = _position + new Vector3(0, 1.35f, 0);
         if (Dialog != null && _partner is { } partner)
         {
@@ -510,52 +591,13 @@ internal sealed unsafe class Roam : IDisposable
         else if (_marker != IntPtr.Zero) Show(_marker, false);
     }
 
-    /// <summary>Walks the golfer by turning the leg and arm joints on top of the standing pose. This runs after
-    /// the game has animated the frame, so the animator keeps running and each frame starts from its pose.</summary>
-    private void Stride(float dt, bool walking)
-    {
-        _me.Play(_me.Current.Loop || _me.Finished ? IdleMove : _me.Current);
-        _me.Update(dt);
-        _gait = walking ? Math.Min(1, _gait + 5 * dt) : Math.Max(0, _gait - 5 * dt);
-        if (_gait <= 0)
-        {
-            _phase = 0;
-            _e.Place(_body, _position, _yaw);
-            return;
-        }
-        _phase = (_phase + dt * MathF.Tau * WalkSpeed / 1.38f) % MathF.Tau;
-        var side = RoamEngine.Right(_yaw);
-        var up = Vector3.UnitY;
-        void Bend(int bone, Vector3 axis, float degrees)
-        {
-            if (_bones[bone] == IntPtr.Zero) return;
-            // A frame the animator skipped still holds the last bend. Then the pose under it is the one kept.
-            var now = RoamEngine.Value<Quaternion>(_e.Call("Transform", "get_localRotation", _bones[bone]));
-            if (Quaternion.Dot(now, _bent[bone]) is > .999999f or < -.999999f) _e.Set("Transform", _bones[bone], "localRotation", _rest[bone]);
-            else _rest[bone] = now;
-            var (angle, world) = (degrees * _gait, 0);
-            _e.Call("Transform", "Rotate(UnityEngine.Vector3,System.Single,UnityEngine.Space)", _bones[bone], (IntPtr)(&axis), (IntPtr)(&angle), (IntPtr)(&world));
-            _bent[bone] = RoamEngine.Value<Quaternion>(_e.Call("Transform", "get_localRotation", _bones[bone]));
-        }
-        // Turning about the golfer's right side: a positive angle swings a hanging limb back. Only the legs
-        // move. The arms carry the club, which the game fits to the hands before this runs.
-        for (var leg = 0; leg < 2; leg++)
-        {
-            var phase = _phase + leg * MathF.PI;
-            var thigh = -24 * MathF.Sin(phase) - 3;
-            var lift = Math.Max(0, MathF.Cos(phase));
-            var knee = 6 + 52 * lift * lift;
-            Bend(1 + leg, side, thigh);
-            Bend(3 + leg, side, knee);
-            Bend(5 + leg, side, -.55f * (thigh + knee));
-        }
-        _e.Place(_body, _position + up * (.018f * MathF.Cos(2 * _phase) - .018f) * _gait, _yaw);
-    }
+    private static float Mix(float a, float b, float t) => a + (b - a) * Math.Clamp(t, 0, 1);
+
     /// <summary>Turns the golfer and a person to each other, for a conversation.</summary>
     internal void Face(Npc npc)
     {
         var away = npc.Position - _position;
-        _yaw = MathF.Atan2(away.X, away.Z);
+        _turnTo = MathF.Atan2(away.X, away.Z);
         npc.Facing = true;
         Partner(npc);
     }
@@ -595,6 +637,7 @@ internal sealed unsafe class Roam : IDisposable
         _disposed = true;
         void Try(Action action) { try { action(); } catch (Exception) { } }
         foreach (var npc in _people) Try(() => npc.Puppet.Dispose());
+        Try(() => _gait?.Release());
         Try(() => _me?.Dispose());
         foreach (var o in _objects) Try(() => _e.Destroy(o));
         foreach (var m in _materials) Try(() => _e.Destroy(m));
@@ -632,10 +675,10 @@ internal static class RoamInput
 
     private static bool _padMissing;
 
-    /// <summary>Test hook for the developer console: "x,y,look,interact,choice" held until changed, empty to clear.</summary>
-    internal static (Vector2 Move, float Look, bool Interact, int Choice)? Forced;
+    /// <summary>Test hook for the developer console: "x,y,look,interact,choice,run" held until changed, empty to clear.</summary>
+    internal static (Vector2 Move, float Look, bool Interact, int Choice, bool Run)? Forced;
 
-    internal static (Vector2 Move, float Look, bool Interact, int Choice) Read()
+    internal static (Vector2 Move, float Look, bool Interact, int Choice, bool Run) Read()
     {
         if (Forced is { } forced) return forced;
         GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
@@ -646,7 +689,8 @@ internal static class RoamInput
         var interact = Key('E') + Key(0x0D) + Key(0x20) != 0;
         var choice = 0;
         for (var i = 1; i <= 4; i++) if (Key('0' + i) != 0 || Key(0x60 + i) != 0) choice = i;
-        if (_padMissing) return (move, look, interact, choice);
+        var run = Key(0x10) != 0;
+        if (_padMissing) return (move, look, interact, choice, run);
         try
         {
             if (XInputGetState(0, out var pad) == 0)
@@ -655,9 +699,10 @@ internal static class RoamInput
                 if (stick.Length() > .23f) move += stick;
                 if (Math.Abs(pad.RX) > 9000) look += pad.RX / 32767f;
                 interact |= (pad.Buttons & 0x5000) != 0; // A or X
+                run |= pad.RT > 90 || (pad.Buttons & 0x0040) != 0; // right trigger, or the left stick pressed in
             }
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { _padMissing = true; }
-        return (move, look, interact, choice);
+        return (move, look, interact, choice, run);
     }
 }

@@ -22,6 +22,9 @@ internal abstract class RoamJob
         _ => throw new ArgumentOutOfRangeException(nameof(key)),
     };
 
+    /// <summary>How many people the job needs.</summary>
+    internal static int People(string key) => key == "range" ? 2 : 4;
+
     internal static string Brief(string key) => key switch
     {
         "range" => "Walk the hole. Collect the stray range balls for the head professional and help a member on the way.",
@@ -40,8 +43,6 @@ internal abstract class RoamJob
     internal abstract void Talk(Npc npc);
     internal virtual void Tick() { }
 
-    /// <summary>People are copies of the golfer's model, so they are named to match it.</summary>
-    protected string Named(string woman, string man) => W.Female ? woman : man;
     protected static string First(Npc npc) => npc.Name.Split(' ')[0];
     protected static Vector3 Above(Npc npc, float height = 1) => npc.Position + new Vector3(0, 2.25f * height, 0);
 
@@ -74,8 +75,8 @@ internal sealed class RangeJob : RoamJob
 
     protected override void Start()
     {
-        _pro = W.Add(Named("Dana Whitlock", "Dan Whitlock"), "Head professional", 3.5f, 2.5f, new(0x1F3A5F, 0xC9B89A, 0x8C3B1F));
-        _member = W.Add(Named("Mrs. Okafor", "Mr. Okafor"), "Member", -7, 15, new(0xC8402F, 0x2B2F3A, 0x6E6E6E, 1.03f), W.Address);
+        _pro = W.Add("Dana Whitlock", "Dan Whitlock", "Head professional", 3.5f, 2.5f, new(0x1F3A5F, 0xC9B89A, 0x8C3B1F));
+        _member = W.Add("Mrs. Okafor", "Mr. Okafor", "Member", -7, 15, new(0xC8402F, 0x2B2F3A, 0x6E6E6E, 1.03f), W.Address);
         _member.Puppet.Play(W.Loop(Roam.Swing));
         Goal("Report to " + _pro.Name, "The head professional is waiting by the tee.", Above(_pro));
     }
@@ -170,10 +171,10 @@ internal sealed class ShopJob : RoamJob
         var order = Enumerable.Range(0, Fittings.Length).ToList();
         Shuffle(order);
         for (var i = 0; i < 3; i++) _needs[i] = order[i];
-        _manager = W.Add(Named("Priya Raman", "Pravin Raman"), "Pro shop manager", 3.5f, 2.5f, new(0x222831, 0xC9B89A, 0x111111));
-        _members[0] = W.Add(Named("Wendy Brenner", "Walt Brenner"), "Member", -8, 11, new(0x3B8C5A, 0x2B2F3A, 0x6E6E6E, 1.04f));
-        _members[1] = W.Add(Named("June Castellano", "Jules Castellano"), "Member", 7, 18, new(0xE0A93A, 0xEDEDED, 0xB8894A, .97f));
-        _members[2] = W.Add(Named("Thea Lindqvist", "Theo Lindqvist"), "Member", -3, 27, new(0x2F6FB5, 0x6B6B6B, 0x2A1B12));
+        _manager = W.Add("Priya Raman", "Pravin Raman", "Pro shop manager", 3.5f, 2.5f, new(0x222831, 0xC9B89A, 0x111111));
+        _members[0] = W.Add("Wendy Brenner", "Walt Brenner", "Member", -8, 11, new(0x3B8C5A, 0x2B2F3A, 0x6E6E6E, 1.04f));
+        _members[1] = W.Add("June Castellano", "Jules Castellano", "Member", 7, 18, new(0xE0A93A, 0xEDEDED, 0xB8894A, .97f));
+        _members[2] = W.Add("Thea Lindqvist", "Theo Lindqvist", "Member", -3, 27, new(0x2F6FB5, 0x6B6B6B, 0x2A1B12));
         _members[1].Puppet.Play(W.Loop(Roam.Look));
         Goal("Report to " + _manager.Name, "The pro shop manager is waiting by the tee.", Above(_manager));
     }
@@ -265,13 +266,13 @@ internal sealed class CoachJob : RoamJob
 
     protected override void Start()
     {
-        _lead = W.Add(Named("Hallie Brandt", "Hal Brandt"), "Clinic lead", 3.5f, 2.5f, new(0x3B8C5A, 0x2B2F3A, 0x6E6E6E, 1.04f));
-        var names = W.Female ? new[] { "Mia", "Joni", "Tess" } : new[] { "Milo", "Jonah", "Ted" };
+        _lead = W.Add("Hallie Brandt", "Hal Brandt", "Clinic lead", 3.5f, 2.5f, new(0x3B8C5A, 0x2B2F3A, 0x6E6E6E, 1.04f));
+        string[] girls = { "Mia", "Joni", "Tess" }, boys = { "Milo", "Jonah", "Ted" };
         var looks = new NpcLook[] { new(0xE46E9C, 0x1F3A5F, 0x2A1B12, .86f), new(0xE0A93A, 0x2B2F3A, 0xB8894A, .9f), new(0x2F6FB5, 0xC9B89A, 0x8C3B1F, .83f) };
         var spots = new[] { (-7f, 10f), (0f, 14f), (7f, 10f) };
         for (var i = 0; i < 3; i++)
         {
-            _juniors[i] = W.Add(names[i], "Junior", spots[i].Item1, spots[i].Item2, looks[i], W.Address);
+            _juniors[i] = W.Add(girls[i], boys[i], "Junior", spots[i].Item1, spots[i].Item2, looks[i], W.Address);
             _tempo[i] = W.Random.Next(3);
         }
         Goal("Report to " + _lead.Name, "The clinic lead is waiting by the tee.", Above(_lead));

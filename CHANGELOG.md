@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0 - 2026-12-30
+
+### PGA TOUR 2K21: career rounds no longer close the game
+- Finishing a MyCAREER round could close the game on the way to the experience screen (issue #2). That screen asks
+  for the Club Pass season, which does not exist offline, and reads it without checking. It now gets an empty
+  season: no rewards, and one tier that cannot be reached.
+
+### The Climb: jobs on foot
+- **The people on a job are their own characters.** Each one is made up by the game's character creator, with their
+  own face, build, hair and clothes, instead of your golfer in other colours. They carry a club and turn their
+  head to you when you walk by. The game's real players are never used.
+- **Walking is rebuilt.** Each foot is planted on the ground and stays there until it steps, on slopes too. Hips,
+  spine, arms, head and the club follow the stride, and the golfer turns, starts and stops smoothly.
+- **Running.** Hold Shift, or the right trigger, or click the left stick. The camera pulls back a little.
+- The golfer turns to face whoever they talk to instead of snapping round, and looks at people in reach.
+- Fixed a crash that could close the game during a job, more likely the longer it lasted. The job kept hold of
+  parts of the scene that the game was free to clear away.
+
+### Testing
+In 2K21, 2K23 and 2K25: a job played from start to pay on foot, walking and running between people, with the game
+forced to clear its memory repeatedly along the way. Leaving a job halfway was checked in 2K23. The 2K21 career
+fix was checked on a Q-School round finished through the developer tools: the experience screen, the results and
+the career home all appear. The runs were driven through the developer console, so physical keyboard and controller
+input, steep slopes, and a 2K21 career round played by hand from first shot to last still need playtesting.
+
 ## 0.8.0 - 2026-12-30
 
 ### The Climb: jobs on foot

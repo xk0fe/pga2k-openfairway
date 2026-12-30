@@ -193,6 +193,7 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
         var frame = _ctx.MainThread.Frame;
         try
         {
+            if (frame % 60 == 0) GuardClubPass();
             if (!_active || frame % 15 != 0) return;
             if (_gateOpen && (DateTime.UtcNow > _gateCloses || _ctx.Ui.IdleScreen?.StartsWith(CareerScreenPrefix, StringComparison.Ordinal) == true))
             {

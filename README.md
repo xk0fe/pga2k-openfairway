@@ -69,7 +69,8 @@ your game.
 ### Jobs
 
 Jobs are played on foot. Choose **Work a Shift → Play Shift** and start a solo round on the selected course. On the
-first tee you walk your own golfer around the hole and talk to the people working and playing there.
+first tee you walk your own golfer around the hole and talk to the people working and playing there. Each of them is a
+made-up character from the game's own character creator, so nobody looks like your golfer.
 
 | Job | What you do |
 |---|---|
@@ -80,6 +81,7 @@ first tee you walk your own golfer around the hole and talk to the people workin
 | Action | Keyboard | Controller |
 |---|---|---|
 | Walk | WASD | Left stick |
+| Run | Hold Shift | Hold right trigger, or click the left stick |
 | Look | Arrow keys | Right stick |
 | Talk | E | A |
 | Answer | 1 to 4, or click | D-pad, then A |

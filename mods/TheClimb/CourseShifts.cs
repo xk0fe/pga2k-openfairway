@@ -11,7 +11,7 @@ public sealed partial class TheClimb
         internal readonly CourseInfo Course = course;
         internal readonly List<string> Known = known;
         internal readonly double Deadline = deadline;
-        internal bool EnteredMatch, Paid, RoamTried;
+        internal bool EnteredMatch, Paid, RoamTried, Direct;
         internal double ReadySince, RoundSince;
         internal int Earned = -1;
         internal string? Card;
@@ -58,6 +58,7 @@ public sealed partial class TheClimb
         _jobHud?.Close();
         _courseShift = null;
         if (_roam != null) EndRoam(false);
+        DropCast();
         if (reason != null)
         {
             _ctx.Log.Warn(reason);
@@ -88,8 +89,18 @@ public sealed partial class TheClimb
 
     private void TickCourseShift()
     {
-        if (_ctx.MainThread.Frame % 10 != 0) return;
         var job = _courseShift!;
+        // People for the job are made a little each frame.
+        if (_cast is { Settled: false }) _cast.Tick(_ctx.MainThread.Time);
+        if (job.Direct)
+        {
+            // Started from the developer tools, in the round that is on screen.
+            if (!CastReady()) return;
+            job.Direct = false;
+            if (!BeginRoam()) EndCourseShift();
+            return;
+        }
+        if (_ctx.MainThread.Frame % 10 != 0) return;
         try
         {
             if (job.Paid)
@@ -133,7 +144,8 @@ public sealed partial class TheClimb
                 else
                 {
                     if (job.ReadySince == 0) job.ReadySince = now;
-                    if (now - job.ReadySince < 2.5) { ShowJobHud("Your shift is starting"); return; }
+                    var cast = CastReady();
+                    if (now - job.ReadySince < 2.5 || !cast) { ShowJobHud("Your shift is starting"); return; }
                     job.RoamTried = true;
                     if (BeginRoam()) return;
                 }
