@@ -151,6 +151,24 @@ internal sealed unsafe class DevConsole(GameRuntime runtime, MainThread mainThre
                 }
                 return sb.ToString();
             }
+            case "mem":
+            {
+                // mem <hex bytes>: unmanaged memory holding those bytes, for struct "this" pointers and out parameters
+                var bytes = Convert.FromHexString(a[1]);
+                var block = Marshal.AllocHGlobal(Math.Max(bytes.Length, 8));
+                Marshal.Copy(bytes, 0, block, bytes.Length);
+                return Hex(block);
+            }
+            case "hex":
+            {
+                // hex <address> <count>: raw bytes
+                var from = Ptr(a[1]);
+                var count = int.Parse(a[2]);
+                if (!Readable(from)) return "ERROR unreadable";
+                var raw = new byte[count];
+                Marshal.Copy(from, raw, 0, count);
+                return Convert.ToHexString(raw);
+            }
             case "poke":
             {
                 // poke <owner object> <address> <arg>: raw write (reference writes go through the GC barrier)
@@ -653,6 +671,15 @@ internal sealed unsafe class DevConsole(GameRuntime runtime, MainThread mainThre
             case 'f': return (BitConverter.GetBytes(float.Parse(value, CultureInfo.InvariantCulture)), IntPtr.Zero);
             case 'd': return (BitConverter.GetBytes(double.Parse(value, CultureInfo.InvariantCulture)), IntPtr.Zero);
             case 's': return (null, runtime.NewString(value.Replace("%20", " ")));
+            case 'v': // v:1,2.5,3 -> a Vector2/3/4, Quaternion or Color
+            {
+                var parts = value.Split(',');
+                var packed = new byte[parts.Length * 4];
+                for (var i = 0; i < parts.Length; i++)
+                    BitConverter.GetBytes(float.Parse(parts[i], CultureInfo.InvariantCulture)).CopyTo(packed, i * 4);
+                return (packed, IntPtr.Zero);
+            }
+            case 'x': return (Convert.FromHexString(value), IntPtr.Zero); // x:HEX -> any struct, as raw bytes
             case 'p': return (null, value == "0" ? IntPtr.Zero : Ptr(value));
             default: throw new ArgumentException("bad argument " + arg);
         }

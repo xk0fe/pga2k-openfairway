@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.0 - 2026-12-30
+
+### The Climb: jobs on foot
+- **Work a Shift → Play Shift** now puts you on the course on foot. On the first tee you walk your own golfer around
+  the hole in third person and talk to the people there. Works in 2K21, 2K23 and 2K25.
+- Range technician: collect the stray range balls for the head professional and give a member the right yardage.
+- Pro shop club tester: ask three members what is wrong with their game, choose a demo club for each from the shop
+  manager and deliver it.
+- Short game coach: watch three juniors swing and tell each one what their tempo needs.
+- Right answers earn tips on top of the wage. Finishing the job pays you, spends one day and puts you back at your
+  ball with the round intact. Leaving early costs nothing.
+- Walk with WASD or the left stick, look with the arrow keys or the right stick, talk with E or A, answer with 1 to 4
+  or a click, leave with Esc or B.
+- The other characters are made from your own golfer's model in different colours. If a course cannot be walked,
+  the shift falls back to the golf task from 0.7.1. Quick Shift is unchanged.
+
+### Other
+- The README is shorter and starts with how to install.
+- Developer console: struct arguments (`v:`, `x:`) and the `mem` and `hex` commands.
+
+### Testing
+Completed all three jobs in 2K21, 2K23 and 2K25, including pay, tips and returning to the round. The runs were
+driven through the developer console. Physical keyboard and controller input, and leaving a job halfway, still need
+playtesting in this build.
+
 ## 0.7.1 - 2026-12-29
 
 - In 2K25 MyCAREER, ignore an old checkpoint when the same golfer's event record has already counted that round.

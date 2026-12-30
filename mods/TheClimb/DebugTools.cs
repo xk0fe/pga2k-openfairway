@@ -24,6 +24,45 @@ public sealed partial class TheClimb
             BeginShift();
         });
 
+        // Holds roaming input as if typed: "x,y,look,interact,choice". Empty hands control back.
+        ctx.Actions.Register("climb.roam", arg =>
+        {
+            var p = arg.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            RoamInput.Forced = p.Length < 5 ? null : (new System.Numerics.Vector2(p[0], p[1]), p[2], p[3] != 0, (int)p[4]);
+        });
+
+        // Where the roaming golfer is, who is near and what the job wants, for the log.
+        ctx.Actions.Register("climb.roamstate", () =>
+        {
+            if (_roam is not { } roam || _roamJob is not { } job) { ctx.Log.Info("roam: none"); return; }
+            ctx.Log.Info($"roam: at {roam.Position} near {roam.Near?.Name ?? "-"} objective '{job.Objective}' note '{job.Note}' tips {job.Tips} " +
+                $"dialog '{roam.Dialog?.Text ?? "-"}' options [{string.Join(" | ", roam.Dialog?.Options.Select(o => o.Label) ?? Array.Empty<string>())}] " +
+                $"people {string.Join("; ", roam.People.Select(n => $"{n.Name} {n.Position}"))} target {roam.Target}");
+        });
+
+        // Starts a job on foot in the round that is on screen, without going through the clubhouse.
+        ctx.Actions.Register("climb.roamjob", job =>
+        {
+            if (_roam != null) EndRoam(false);
+            EndCourseShift();
+            _state.Job = Rules.Jobs.First(j => j.Key == job).Key;
+            _state.Energy = 100;
+            _state.ActionsLeft = Math.Max(1, _state.ActionsLeft);
+            var course = ThisWeek.Course ?? ctx.Ui.Courses.All[0];
+            _courseShift = new CourseShift(course, _rounds.CurrentIds(), 0) { EnteredMatch = true, RoamTried = true };
+            if (!BeginRoam()) EndCourseShift();
+        });
+
+        // Puts the roaming golfer on the job's current marker.
+        ctx.Actions.Register("climb.roamgo", () => { if (_roam?.Target is { } target) _roam.Jump(target); });
+
+        // Puts the roaming golfer next to a person, by the start of their name.
+        ctx.Actions.Register("climb.roamto", arg =>
+        {
+            var npc = _roam?.People.FirstOrDefault(n => n.Name.StartsWith(arg, StringComparison.OrdinalIgnoreCase));
+            if (npc != null) _roam!.Jump(npc.Position + new System.Numerics.Vector3(1.4f, 0, 0));
+        });
+
         // A page of every drawing primitive, to check the toolkit against the running game.
         ctx.Actions.Register("climb.uitest", () =>
         {

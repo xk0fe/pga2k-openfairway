@@ -160,6 +160,7 @@ public sealed partial class TheClimb : IFairwayMod
 
     private void Tick()
     {
+        if (_roam != null) { TickRoam(); return; }
         if (_courseShift != null) { TickCourseShift(); return; }
         if (_shift != null) { PlayShift(); return; }
         TickToasts();

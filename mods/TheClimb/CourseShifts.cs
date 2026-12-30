@@ -11,7 +11,9 @@ public sealed partial class TheClimb
         internal readonly CourseInfo Course = course;
         internal readonly List<string> Known = known;
         internal readonly double Deadline = deadline;
-        internal bool EnteredMatch, Paid;
+        internal bool EnteredMatch, Paid, RoamTried;
+        internal double ReadySince, RoundSince;
+        internal int Earned = -1;
         internal string? Card;
         internal string Status = "";
         internal double HideAt;
@@ -33,7 +35,7 @@ public sealed partial class TheClimb
         }
         Show(new DialogModal(Job.Name.ToUpperInvariant(),
             $"{ThisWeek.Course!.Name}   /   {Money(Job.Pay)}   /   1 day   /   {EnergyCost(20)} energy\n\n" +
-            ShiftStats.Brief(Job.Key) + "\n\nStart a new solo Stroke round on the selected course. Pay is automatic when you hit the goal. Leave early at no cost.",
+            RoamJob.Brief(Job.Key) + "\n\nStart a new solo Stroke round on the selected course. The shift begins on the first tee, on foot. Leave early at no cost.",
             new (string, Action)[] { ("PLAY SHIFT", BeginShift), ("QUICK SHIFT", Work), ("BACK", () => { }) }));
     }
 
@@ -55,6 +57,7 @@ public sealed partial class TheClimb
     {
         _jobHud?.Close();
         _courseShift = null;
+        if (_roam != null) EndRoam(false);
         if (reason != null)
         {
             _ctx.Log.Warn(reason);
@@ -73,7 +76,7 @@ public sealed partial class TheClimb
             {
                 if (_courseShift is not { } current) return;
                 c.Panel(48, 780, 524, 108, 0x112133EE, 8);
-                c.Label(70, 790, 480, 36, current.Paid ? $"SHIFT COMPLETE   +{Money(Job.Pay)}" : Job.Name.ToUpperInvariant(), 20, Gold, UiAlign.Left, true);
+                c.Label(70, 790, 480, 36, current.Paid ? $"SHIFT COMPLETE   +{Money(current.Earned < 0 ? Job.Pay : current.Earned)}" : Job.Name.ToUpperInvariant(), 20, Gold, UiAlign.Left, true);
                 c.Label(70, 831, 480, 42, current.Status, 22, Ink, UiAlign.Left, true);
             };
         }
@@ -114,6 +117,26 @@ public sealed partial class TheClimb
             {
                 ShowJobHud("Waiting for " + job.Course.Name);
                 return;
+            }
+            if (!job.RoamTried)
+            {
+                // The job is done on foot once the golfer stands on the tee. A build or course that cannot be
+                // walked falls back to a golf task after a while.
+                var now = _ctx.MainThread.Time;
+                if (job.RoundSince == 0) job.RoundSince = now;
+                if (!Roam.Ready(_ctx.Runtime))
+                {
+                    job.ReadySince = 0;
+                    if (now - job.RoundSince < 90) { ShowJobHud("Head to the first tee"); return; }
+                    job.RoamTried = true;
+                }
+                else
+                {
+                    if (job.ReadySince == 0) job.ReadySince = now;
+                    if (now - job.ReadySince < 2.5) { ShowJobHud("Your shift is starting"); return; }
+                    job.RoamTried = true;
+                    if (BeginRoam()) return;
+                }
             }
             var (label, done) = stats.Progress(Job.Key);
             if (!done) { ShowJobHud(label); return; }

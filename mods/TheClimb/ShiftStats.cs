@@ -28,14 +28,6 @@ internal sealed class ShiftStats
         if (regulation && !simulated) _greens++;
     }
 
-    internal static string Brief(string job) => job switch
-    {
-        "range" => "Calibrate the range markers. Hit two shots that each carry at least 20 yards.",
-        "shop" => "Test the demo bag. Hit shots with three different clubs. Your putter counts.",
-        "coach" => "Demonstrate a green in regulation. Reach the green in two shots under par or better.",
-        _ => throw new ArgumentOutOfRangeException(nameof(job))
-    };
-
     internal (string Label, bool Done) Progress(string job) => job switch
     {
         "range" => ($"20 yd carries   {Math.Min(2, _carries)}/2" + (LastCarry > 0 ? $"     Last   {LastCarry} yd" : ""), _carries >= 2),

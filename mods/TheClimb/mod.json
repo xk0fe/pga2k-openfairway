@@ -1,9 +1,9 @@
 {
   "name": "The Climb",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "author": "OpenFairway",
   "openfairway": "0.7.1",
   "games": ["pga2k25", "pga2k23", "pga2k21"],
-  "description": "Play on-course shifts with your golfer, build a bag of original clubs, train, hire a team and rise from club amateur to World Tour. Play tournament finals on courses in your game.",
+  "description": "Work shifts on foot around the course with your golfer, build a bag of original clubs, train, hire a team and rise from club amateur to World Tour. Play tournament finals on courses in your game.",
   "icon": "HUD_TrophyCount_Icon"
 }
