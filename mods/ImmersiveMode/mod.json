@@ -1,0 +1,9 @@
+{
+  "name": "Immersive Mode",
+  "version": "0.1.0",
+  "author": "OpenFairway",
+  "openfairway": "0.11.0",
+  "games": ["pga2k25", "pga2k23", "pga2k21"],
+  "description": "After a shot you go to your ball yourself: walk, run, or drive a golf cart there. Skip any time with Esc. Offline rounds only. Settings in data\\settings.json.",
+  "icon": "Icon_Play"
+}

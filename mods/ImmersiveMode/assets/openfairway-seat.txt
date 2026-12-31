@@ -1,0 +1,6 @@
+# name length speed loop   (seconds, metres a second on legs of 0.8298 m, human scale 1.0272)
+legs 0.8298
+Drive 1.6667 0 1
+Sit 1.6667 0 1
+StandUp 1.0333 0 0
+SitDown 1.3 0 0

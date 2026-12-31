@@ -23,8 +23,10 @@ internal sealed unsafe class RoamEngine
         ["PlayableOutputHandle"] = (Core, "UnityEngine.Playables"),
         ["Terrain"] = ("UnityEngine.TerrainModule", "UnityEngine"),
         ["Collider"] = ("UnityEngine.PhysicsModule", "UnityEngine"),
+        ["Physics"] = ("UnityEngine.PhysicsModule", "UnityEngine"),
         ["AssetBundle"] = ("UnityEngine.AssetBundleModule", "UnityEngine"),
-        ["Player"] = ("HB.Golf", ""), ["PlayerModel"] = ("HB.Golf", ""), ["CameraManager"] = ("HB.Golf", ""),
+        ["Player"] = ("HB.Golf", ""), ["PlayerModel"] = ("HB.Golf", ""), ["CameraManager"] = ("HB.Golf", ""), ["Game"] = ("HB.Golf", ""),
+        ["PopupContainer"] = ("HB.Golf", "MVC"),
         ["PlayerAnimation"] = ("HB.Golf", "HB.Golf.Animation"),
         ["PlayerAssetsLoadManager"] = ("HB.Golf", ""), ["ModelPreferences"] = ("HB.Golf", ""),
     };
@@ -70,8 +72,17 @@ internal sealed unsafe class RoamEngine
         catch (InvalidOperationException) { return false; }
     }
 
-    internal IntPtr Call(string type, string method, IntPtr obj, params IntPtr[] args) =>
-        Rt.Invoke(Method(type, method, args.Length), obj, args);
+    /// <summary>The engine call in progress, if any: for telling where a frame stopped.</summary>
+    internal static volatile string? Doing;
+
+    internal IntPtr Call(string type, string method, IntPtr obj, params IntPtr[] args)
+    {
+        var found = Method(type, method, args.Length);
+        Doing = method;
+        var result = Rt.Invoke(found, obj, args);
+        Doing = null;
+        return result;
+    }
 
     internal static T Value<T>(IntPtr boxed) where T : unmanaged => boxed == IntPtr.Zero ? default : *(T*)(boxed + 16);
     internal bool Flag(string type, string method, IntPtr obj) => Value<byte>(Call(type, method, obj)) != 0;

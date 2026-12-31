@@ -23,6 +23,11 @@ internal sealed unsafe class MainThread : IMainThread
     private static bool _quitting;
     private static int _errors;
 
+    /// <summary>For the developer console, when it gets no answer: how many frames have run, and what the
+    /// last one was doing.</summary>
+    internal static long Frames;
+    internal static volatile string Stage = "between frames";
+
     public event Action? Update;
     public event Action? Quitting;
     public long Frame { get; private set; }
@@ -89,13 +94,17 @@ internal sealed unsafe class MainThread : IMainThread
         try
         {
             _instance.Frame++;
+            Frames++;
+            Stage = "posted work";
             while (Posted.TryDequeue(out var action)) action();
+            Stage = "mod updates";
             _instance.Update?.Invoke();
         }
         catch (Exception e)
         {
             if (++_errors <= 20) Log.Error("Main-thread callback failed: " + e);
         }
+        Stage = "between frames";
     }
 
     [UnmanagedCallersOnly]

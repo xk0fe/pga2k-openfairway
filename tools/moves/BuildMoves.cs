@@ -1,6 +1,7 @@
-// Builds the animation bundle The Climb uses for walking and running. Run by tools/make-moves.ps1 inside a
-// throwaway Unity project: it imports the Universal Animation Library by Quaternius (CC0) as a human
-// character, keeps the few clips the mod plays and writes them to one asset bundle with a small list beside it.
+// Builds the animation bundles the mods play on the golfer: walking and running for The Climb and Immersive
+// Mode, sitting at the wheel of a golf cart for Immersive Mode. Run by tools/make-moves.ps1 inside a throwaway
+// Unity project: it imports the Universal Animation Library by Quaternius (CC0) as a human character, keeps
+// the few clips the mods play and writes them to asset bundles, each with a small list beside it.
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -11,12 +12,18 @@ using UnityEngine;
 
 public static class BuildMoves
 {
-    // Clip in the library, its name in the bundle, whether it loops, whether it travels.
-    private static readonly (string Source, string Name, bool Loop, bool Travels)[] Wanted =
+    private const string Moves = "openfairway-moves", Seat = "openfairway-seat";
+
+    // Clip in the library, its name in the bundle, whether it loops, whether it travels, the bundle it goes in.
+    private static readonly (string Source, string Name, bool Loop, bool Travels, string Bundle)[] Wanted =
     {
-        ("Idle_Loop", "Idle", true, false),
-        ("Walk_Formal_Loop", "Walk", true, true),
-        ("Jog_Fwd_Loop", "Run", true, true),
+        ("Idle_Loop", "Idle", true, false, Moves),
+        ("Walk_Formal_Loop", "Walk", true, true, Moves),
+        ("Jog_Fwd_Loop", "Run", true, true, Moves),
+        ("Driving_Loop", "Drive", true, false, Seat),
+        ("Sitting_Idle_Loop", "Sit", true, false, Seat),
+        ("Sitting_Enter", "SitDown", false, false, Seat),
+        ("Sitting_Exit", "StandUp", false, false, Seat),
     };
 
     private const string Model = "Assets/UAL1_Standard_RM.fbx";
@@ -40,7 +47,7 @@ public static class BuildMoves
 
         var takes = importer.defaultClipAnimations;
         var kept = new List<ModelImporterClipAnimation>();
-        foreach (var (source, name, loop, travels) in Wanted)
+        foreach (var (source, name, loop, travels, _) in Wanted)
         {
             var take = takes.FirstOrDefault(t => t.name == source || t.name.EndsWith("|" + source));
             if (take == null) throw new System.Exception("The library has no clip " + source);
@@ -73,11 +80,14 @@ public static class BuildMoves
 
         AssetDatabase.DeleteAsset("Assets/Moves");
         AssetDatabase.CreateFolder("Assets", "Moves");
-        var paths = new List<string>();
-        var list = new StringBuilder();
+        var paths = Wanted.Select(w => w.Bundle).Distinct().ToDictionary(b => b, b => new List<string>());
+        var lists = paths.Keys.ToDictionary(b => b, b => new StringBuilder());
         var inv = CultureInfo.InvariantCulture;
-        list.AppendLine("# name length speed loop   (seconds, metres a second on legs of " + leg.ToString("0.####", inv) + " m, human scale " + scale.ToString("0.####", inv) + ")");
-        list.AppendLine("legs " + leg.ToString("0.####", inv));
+        foreach (var list in lists.Values)
+        {
+            list.AppendLine("# name length speed loop   (seconds, metres a second on legs of " + leg.ToString("0.####", inv) + " m, human scale " + scale.ToString("0.####", inv) + ")");
+            list.AppendLine("legs " + leg.ToString("0.####", inv));
+        }
         foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(Model).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")))
         {
             var want = Wanted.First(w => w.Name == clip.name);
@@ -86,20 +96,20 @@ public static class BuildMoves
             copy.name = clip.name;
             var path = "Assets/Moves/" + clip.name + ".anim";
             AssetDatabase.CreateAsset(copy, path);
-            paths.Add(path);
-            list.AppendLine(string.Join(" ", clip.name, clip.length.ToString("0.####", inv), clip.averageSpeed.z.ToString("0.####", inv), want.Loop ? "1" : "0"));
+            paths[want.Bundle].Add(path);
+            lists[want.Bundle].AppendLine(string.Join(" ", clip.name, clip.length.ToString("0.####", inv), clip.averageSpeed.z.ToString("0.####", inv), want.Loop ? "1" : "0"));
             Debug.Log("move " + clip.name + " length " + clip.length + " speed " + clip.averageSpeed + " human " + clip.humanMotion + " loop " + clip.isLooping);
         }
-        if (paths.Count != Wanted.Length) throw new System.Exception("Expected " + Wanted.Length + " clips, found " + paths.Count);
+        if (paths.Values.Sum(p => p.Count) != Wanted.Length) throw new System.Exception("Expected " + Wanted.Length + " clips, found " + paths.Values.Sum(p => p.Count));
         Stand(AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Moves/Idle.anim"), AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Moves/Walk.anim"));
         AssetDatabase.SaveAssets();
 
-        var build = new AssetBundleBuild { assetBundleName = "openfairway-moves", assetNames = paths.ToArray() };
-        var manifest = BuildPipeline.BuildAssetBundles(output, new[] { build },
+        var builds = paths.Select(p => new AssetBundleBuild { assetBundleName = p.Key, assetNames = p.Value.ToArray() }).ToArray();
+        var manifest = BuildPipeline.BuildAssetBundles(output, builds,
             BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
-        if (manifest == null) throw new System.Exception("The bundle was not built");
-        File.WriteAllText(Path.Combine(output, "openfairway-moves.txt"), list.ToString());
-        Debug.Log("moves built: " + string.Join(", ", paths));
+        if (manifest == null) throw new System.Exception("The bundles were not built");
+        foreach (var list in lists) File.WriteAllText(Path.Combine(output, list.Key + ".txt"), list.Value.ToString());
+        Debug.Log("moves built: " + string.Join(", ", paths.Values.SelectMany(p => p)));
     }
 
     // ---- standing --------------------------------------------------------------------------------------------

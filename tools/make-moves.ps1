@@ -1,5 +1,7 @@
 <#
-Builds the animation bundle The Climb uses for walking and running: mods\TheClimb\assets\openfairway-moves.
+Builds the animation bundles the mods play on the golfer:
+  openfairway-moves  walking and running, for The Climb and Immersive Mode (each mod carries a copy)
+  openfairway-seat   sitting at the wheel of a golf cart, for Immersive Mode
 
 The motion is the Universal Animation Library by Quaternius (public domain, CC0). Download the free "Standard"
 pack from https://quaternius.itch.io/universal-animation-library, unpack it, and pass its Unity\UAL1_Standard_RM.fbx
@@ -23,9 +25,17 @@ $log = Join-Path $project 'unity.log'
 $run = Start-Process $Unity -Wait -PassThru -ArgumentList '-batchmode', '-nographics', '-quit', '-projectPath', "`"$project`"",
     '-buildTarget', 'StandaloneWindows64', '-executeMethod', 'BuildMoves.Run', '-logFile', "`"$log`""
 if ($run.ExitCode -ne 0) { throw "Unity failed ($($run.ExitCode)); see $log" }
-# The editor is newer than the games: bring the bundle down to the format their players read.
-$assets = Join-Path $repo 'mods\TheClimb\assets'
-python (Join-Path $PSScriptRoot 'moves\repack.py') (Join-Path $project 'Bundle\openfairway-moves') (Join-Path $assets 'openfairway-moves')
-if ($LASTEXITCODE -ne 0) { throw 'The bundle could not be rewritten for the games (pip install UnityPy).' }
-Copy-Item (Join-Path $project 'Bundle\openfairway-moves.txt') $assets -Force
-Get-Content (Join-Path $assets 'openfairway-moves.txt')
+# The editor is newer than the games: bring the bundles down to the format their players read.
+$bundles = @{ 'openfairway-moves' = 'TheClimb', 'ImmersiveMode'; 'openfairway-seat' = @('ImmersiveMode') }
+foreach ($bundle in $bundles.Keys) {
+    $lowered = Join-Path $project "Bundle\$bundle.games"
+    python (Join-Path $PSScriptRoot 'moves\repack.py') (Join-Path $project "Bundle\$bundle") $lowered
+    if ($LASTEXITCODE -ne 0) { throw 'A bundle could not be rewritten for the games (pip install UnityPy).' }
+    foreach ($mod in $bundles[$bundle]) {
+        $assets = Join-Path $repo "mods\$mod\assets"
+        New-Item -ItemType Directory -Force $assets | Out-Null
+        Copy-Item $lowered (Join-Path $assets $bundle) -Force
+        Copy-Item (Join-Path $project "Bundle\$bundle.txt") $assets -Force
+    }
+    Get-Content (Join-Path $project "Bundle\$bundle.txt")
+}

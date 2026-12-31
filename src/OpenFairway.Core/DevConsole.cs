@@ -55,7 +55,13 @@ internal sealed unsafe class DevConsole(GameRuntime runtime, MainThread mainThre
                         catch (Exception e) { output = "ERROR " + e.Message; }
                         done.Set();
                     });
-                    if (!done.Wait(TimeSpan.FromSeconds(30))) output = "ERROR timed out waiting for the main thread";
+                    if (!done.Wait(TimeSpan.FromSeconds(30)))
+                    {
+                        var frames = MainThread.Frames;
+                        Thread.Sleep(500);
+                        output = $"ERROR timed out waiting for the main thread (frame {frames}, {(MainThread.Frames == frames ? "stopped" : "running")}, in {MainThread.Stage})";
+                        Log.Warn("Dev console: " + output);
+                    }
                     writer.WriteLine(output);
                     writer.WriteLine(".");
                 }

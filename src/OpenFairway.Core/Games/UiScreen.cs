@@ -103,6 +103,7 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
     public Action? OnBack { get; set; }
     public bool IsOpen { get; private set; }
     public bool HideGameUi { get; set; }
+    private double _hidAt;
     public bool Overlay { get; set; }
     internal bool IsOverlay { get; private set; }
     public bool Entering { get; private set; }
@@ -127,6 +128,7 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
         if (IsOverlay) return;
         _kit.BlockGameInput(true);
         if (HideGameUi) _kit.ShowGameCanvases(false, _canvasObject);
+        _hidAt = UiToolkit.Now;
         Top = this;
     }
 
@@ -205,6 +207,12 @@ internal sealed unsafe class UiScreen : IUiScreen, IUiCanvas
             _dirty = true;
         }
         var now = UiToolkit.Now;
+        // A game brings up hints of its own later on, on canvases that were not there when the screen opened.
+        if (HideGameUi && !IsOverlay && now - _hidAt > .4)
+        {
+            _hidAt = now;
+            _kit.ShowGameCanvases(false, _canvasObject);
+        }
         if (_dirty)
         {
             _dirty = false;

@@ -1,0 +1,5 @@
+# name length speed loop   (seconds, metres a second on legs of 0.8298 m, human scale 1.0272)
+legs 0.8298
+Idle 2.5 0 1
+Run 0.9333 5.2151 1
+Walk 1.3333 0.9492 1

@@ -25,6 +25,15 @@ internal sealed unsafe class RoamGait
 
     internal static System.Text.StringBuilder? Trace;
 
+    /// <summary>Other clips of the puppet laid over standing, walking and running: how much of each, by its
+    /// track, and where in it. What they leave of the pose is shared out as usual. Sitting down is one.</summary>
+    internal readonly float[] Over;
+    internal readonly double[] OverAt;
+
+    /// <summary>True to leave the feet where the clips have them, for a pose that is not standing on the
+    /// ground: held feet are let go gently.</summary>
+    internal bool Free;
+
     /// <summary>Where in a stride one foot passes the other: one is on the ground under the body, the other
     /// in the air beside it. Half a stride on, the feet have changed places. It is the pose nearest to
     /// standing, so a walk begins and ends there: the foot on the ground stays where it is, and the other
@@ -61,6 +70,8 @@ internal sealed unsafe class RoamGait
         _puppet = puppet;
         _moves = moves;
         _followers = e.Followers(e.ObjectOf(animator));
+        Over = new float[puppet.Lengths.Length];
+        OverAt = new double[puppet.Lengths.Length];
         _legs = new RoamLegs(e, animator, ground);
         try { _gaze = new RoamGaze(e, animator); } catch (InvalidOperationException) { }
 
@@ -105,7 +116,7 @@ internal sealed unsafe class RoamGait
         Fit(position, yaw, turning, stepped);
         // Running round a bend the body leans into it.
         var lean = Math.Clamp(turning * Math.Max(0, speed - 1.6f) * .014f, -.12f, .12f) * Smooth(0, 1, _going);
-        _legs.Stand(dt, position, yaw, _going, lead, MathF.Abs(lean) < .004f ? 0 : lean, keep: true);
+        _legs.Stand(dt, position, yaw, _going, lead, MathF.Abs(lean) < .004f ? 0 : lean, keep: !Free, free: Free);
         if (Trace != null)
         {
             Vector3 l = _legs.AnkleAt(0), r = _legs.AnkleAt(1), tl = _legs.ToesAt(0), tr = _legs.ToesAt(1);
@@ -142,15 +153,32 @@ internal sealed unsafe class RoamGait
         _idle = (_idle + dt) % _moves.Lengths[RoamMoves.Idle];
 
         var move = Smooth(0, 1, _going);
-        var weights = stackalloc float[RoamMoves.Count];
-        var times = stackalloc double[RoamMoves.Count];
+        // The character may have more clips than the ones blended here: those stay out of the pose.
+        var count = _puppet.Lengths.Length;
+        var weights = stackalloc float[count];
+        var times = stackalloc double[count];
+        new Span<float>(weights, count).Clear();
+        new Span<double>(times, count).Clear();
         weights[RoamMoves.Run] = move * _run;
         weights[RoamMoves.Walk] = move * (1 - _run);
         weights[RoamMoves.Idle] = Math.Max(0, 1 - move);
         times[RoamMoves.Idle] = _idle;
         times[RoamMoves.Walk] = _phase * _moves.Lengths[RoamMoves.Walk];
         times[RoamMoves.Run] = _phase * _moves.Lengths[RoamMoves.Run];
-        _puppet.Mix(new ReadOnlySpan<float>(weights, RoamMoves.Count), new ReadOnlySpan<double>(times, RoamMoves.Count));
+        var over = 0f;
+        for (var i = 0; i < count; i++) over += Over[i];
+        if (over > 0)
+        {
+            var rest = 1 - Math.Min(1, over);
+            for (var i = 0; i < count; i++)
+            {
+                weights[i] *= rest;
+                if (Over[i] <= 0) continue;
+                weights[i] += Over[i] / Math.Max(1, over);
+                times[i] = OverAt[i];
+            }
+        }
+        _puppet.Mix(new ReadOnlySpan<float>(weights, count), new ReadOnlySpan<double>(times, count));
     }
 
     /// <summary>Learns how much ground a stride covers on this body. A foot on the ground goes back under the

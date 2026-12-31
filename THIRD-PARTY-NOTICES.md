@@ -16,16 +16,21 @@ ffmpeg and the Unity editor at development time only; none of them is part of th
 
 ## Animation
 
-The golfer's standing, walking and running in The Climb's jobs on foot are motion from the Universal Animation
-Library by Quaternius, which its author gives to the public domain.
+The golfer's standing, walking and running in The Climb's jobs on foot and in Immersive Mode, and sitting down in,
+driving and getting out of the golf cart in Immersive Mode, are motion from the Universal Animation Library by
+Quaternius, which its author gives to the public domain.
 
 | Work | Author | Licence | Where | Source |
 |---|---|---|---|---|
-| Universal Animation Library, Standard pack: the clips `Idle_Loop`, `Walk_Formal_Loop` and `Jog_Fwd_Loop` | Quaternius | CC0 1.0 (public domain) | `files\payload\mods\TheClimb\assets\openfairway-moves` | https://quaternius.itch.io/universal-animation-library |
+| Universal Animation Library, Standard pack: the clips `Idle_Loop`, `Walk_Formal_Loop` and `Jog_Fwd_Loop` | Quaternius | CC0 1.0 (public domain) | `files\payload\mods\TheClimb\assets\openfairway-moves` and `files\payload\mods\ImmersiveMode\assets\openfairway-moves` | https://quaternius.itch.io/universal-animation-library |
+| Universal Animation Library, Standard pack: the clips `Driving_Loop`, `Sitting_Idle_Loop`, `Sitting_Enter` and `Sitting_Exit` | Quaternius | CC0 1.0 (public domain) | `files\payload\mods\ImmersiveMode\assets\openfairway-seat` | https://quaternius.itch.io/universal-animation-library |
 
-The three clips are changed: `tools/make-moves.ps1` imports them as motion for any human skeleton, turns the idle
-into a plain upright stand, and writes them to one Unity asset bundle. The pack itself is not in this repository.
+The clips are changed: `tools/make-moves.ps1` imports them as motion for any human skeleton, turns the idle into a
+plain upright stand, and writes them to two Unity asset bundles. The pack itself is not in this repository.
 Quaternius does not endorse OpenFairway.
+
+The golf cart in Immersive Mode is not part of OpenFairway: it is the running game's own course prop, shown from
+the game's memory.
 
 ## Data
 

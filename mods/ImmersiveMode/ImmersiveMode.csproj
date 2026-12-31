@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Walking, running and the feet are The Climb's: one source, built into both mods. -->
+    <Compile Include="..\TheClimb\RoamEngine.cs;..\TheClimb\RoamGait.cs;..\TheClimb\RoamLegs.cs;..\TheClimb\RoamMoves.cs;..\TheClimb\RoamInput.cs" LinkBase="Roam" />
+  </ItemGroup>
+</Project>

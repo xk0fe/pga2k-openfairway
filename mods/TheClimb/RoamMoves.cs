@@ -9,7 +9,8 @@ namespace OpenFairway.Mods.Climb;
 /// <summary>The walking and running clips that ship with the mod. They are human animation clips in a Unity
 /// asset bundle, so the game's own animator plays them on any of its characters and fits them to the body.
 /// The motion is from the Universal Animation Library by Quaternius (public domain); tools/moves builds the
-/// bundle. Loaded once and kept for the session.</summary>
+/// bundle. Loaded once and kept for the session. Immersive Mode is built from this file too and carries its
+/// own copy of the bundle.</summary>
 internal sealed class RoamMoves
 {
     internal const int Idle = 0, Walk = 1, Run = 2, Count = 3;
@@ -25,8 +26,9 @@ internal sealed class RoamMoves
 
     private static RoamMoves? _loaded;
     private static string? _failure;
-    // The game opens a bundle once only, so it stays open for the session.
-    private static IntPtr _bundle;
+    // The game opens a bundle once only, so each stays open for the session.
+    private static readonly Dictionary<string, IntPtr> Bundles = new();
+    private static readonly Dictionary<string, (IntPtr[] Clips, float[] Lengths)> Others = new();
 
     /// <param name="folder">The mod's assets folder.</param>
     internal static RoamMoves Load(RoamEngine e, string folder)
@@ -45,37 +47,64 @@ internal sealed class RoamMoves
         }
     }
 
+    /// <summary>Clips of another bundle of the mod, by name, and the seconds each lasts.</summary>
+    internal static (IntPtr[] Clips, float[] Lengths) Other(RoamEngine e, string folder, string file, params string[] names)
+    {
+        if (Others.TryGetValue(file, out var known) && known.Clips.All(e.Alive)) return known;
+        var (clips, facts) = Read(e, Path.Combine(folder, file), names);
+        return Others[file] = (clips, facts.Select(f => f.Length).ToArray());
+    }
+
     private RoamMoves(RoamEngine e, string folder)
     {
-        var path = Path.Combine(folder, File);
+        var (clips, facts) = Read(e, Path.Combine(folder, File), Names, legs => Legs = legs);
+        for (var i = 0; i < Count; i++) (Clips[i], Lengths[i], Speeds[i]) = (clips[i], facts[i].Length, facts[i].Speed);
+    }
+
+    /// <summary>The bundle, open. Another mod may carry the same bundle and have opened it first: then that
+    /// one is used, because the game will not open it again.</summary>
+    private static IntPtr Open(RoamEngine e, string path)
+    {
+        var name = Path.GetFileName(path);
+        if (Bundles.TryGetValue(name, out var bundle) && e.Alive(bundle)) return bundle;
+        bundle = IntPtr.Zero;
+        foreach (var open in e.Rt.ReadArray(e.Call("Resources", "FindObjectsOfTypeAll(System.Type)", IntPtr.Zero, e.Type("AssetBundle"))))
+            if (e.Alive(open) && e.Name(open) == name) { bundle = open; break; }
+        if (bundle == IntPtr.Zero) bundle = e.Call("AssetBundle", "LoadFromFile(System.String)", IntPtr.Zero, e.Rt.NewString(path));
+        if (!e.Alive(bundle)) throw new InvalidOperationException("the game would not open " + name);
+        e.Rt.Pin(bundle);
+        return Bundles[name] = bundle;
+    }
+
+    /// <summary>Reads the list beside a bundle and takes the named clips out of the bundle.</summary>
+    private static (IntPtr[] Clips, (float Length, float Speed)[] Facts) Read(RoamEngine e, string path, string[] names, Action<float>? legs = null)
+    {
         var facts = new Dictionary<string, (float Length, float Speed)>();
         foreach (var line in System.IO.File.ReadAllLines(path + ".txt"))
         {
             var part = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (part.Length == 0 || part[0].StartsWith('#')) continue;
             float Number(int i) => float.Parse(part[i], CultureInfo.InvariantCulture);
-            if (part[0] == "legs") Legs = Number(1);
+            if (part[0] == "legs") legs?.Invoke(Number(1));
             else if (part.Length >= 3) facts[part[0]] = (Number(1), Number(2));
         }
 
-        if (!e.Alive(_bundle))
-        {
-            _bundle = e.Call("AssetBundle", "LoadFromFile(System.String)", IntPtr.Zero, e.Rt.NewString(path));
-            if (!e.Alive(_bundle)) throw new InvalidOperationException("the game would not open " + File);
-            e.Rt.Pin(_bundle);
-        }
+        var bundle = Open(e, path);
         var found = new Dictionary<string, IntPtr>();
-        foreach (var clip in e.Rt.ReadArray(e.Call("AssetBundle", "LoadAllAssets(System.Type)", _bundle, e.Type("AnimationClip"))))
+        foreach (var clip in e.Rt.ReadArray(e.Call("AssetBundle", "LoadAllAssets(System.Type)", bundle, e.Type("AnimationClip"))))
             if (e.Alive(clip)) found[e.Name(clip)] = clip;
-        for (var i = 0; i < Count; i++)
+        var clips = new IntPtr[names.Length];
+        var about = new (float, float)[names.Length];
+        for (var i = 0; i < names.Length; i++)
         {
-            if (!found.TryGetValue(Names[i], out var clip) || !facts.TryGetValue(Names[i], out var fact))
-                throw new InvalidOperationException(File + " has no " + Names[i] + " (it has " + string.Join(", ", found.Keys.OrderBy(n => n)) + ")");
-            Clips[i] = clip;
+            if (!found.TryGetValue(names[i], out var clip) || !facts.TryGetValue(names[i], out var fact))
+                throw new InvalidOperationException(Path.GetFileName(path) + " has no " + names[i] + " (it has " + string.Join(", ", found.Keys.OrderBy(n => n)) + ")");
+            clips[i] = clip;
             e.Rt.Pin(clip);
             // Kept through the game's clearing up between rounds (HideFlags.DontUnloadUnusedAsset).
             if (e.Has("Object", "set_hideFlags", 1)) e.Set("Object", clip, "hideFlags", 32);
-            (Lengths[i], Speeds[i]) = fact;
+            about[i] = fact;
         }
+        return (clips, about);
     }
 }

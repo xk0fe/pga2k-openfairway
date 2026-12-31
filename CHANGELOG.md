@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.11.0 - 2026-12-31
+
+### New mod: Immersive Mode
+- **You go to your ball yourself.** After a shot the screen fades, your golfer is back where they hit from, and
+  you walk, run or drive a golf cart to the ball. When you arrive the game takes over for the next shot. After
+  holing out you travel from the green to the next tee the same way. Esc or B skips the rest of the way at any time.
+- **A golf cart to drive.** The cart is the game's own course prop, parked beside you. W and S drive, A and D steer.
+  It is slower in the rough and in sand, cannot turn sharper than its tyres hold at speed, and stops at water,
+  walls and grandstands.
+- **Suspension.** The cart's body rides on springs over the ground under its four wheels: it squats when you set
+  off, dives when you brake, leans out of bends, rocks over rough ground, and settles when the driver sits down.
+- **Getting in, driving and getting out are animated.** The golfer walks round to the driver's side, steps on to
+  the floor and sits down, takes the wheel with both hands, moves them round it as you steer, looks into the
+  bends and is thrown a little by them, then lets go, stands up and steps down beside the cart.
+- Water cannot be walked or driven through: go round it, or skip. The trip waits for the game's own pop-ups and
+  tutorial tips. Shots under 8 metres are not walked. Online rounds are left alone.
+- Settings in `mods\ImmersiveMode\data\settings.json`: `Cart`, `MinDistance`, `BetweenHoles`, `Enabled`.
+
+### Fixed
+- Screens that hide the game's interface now keep it hidden. Hints that the game showed a moment later, such as
+  2K21's scouting tips, used to appear on top.
+
+### For developers
+- `tools/make-moves.ps1` now also builds the sitting and driving clips (`openfairway-seat`), from the same
+  public-domain library.
+- With `debug.txt` in the mod's data folder, Immersive Mode adds console actions for testing without a hand on
+  the controls: `immersive.hit`, `immersive.input`, `immersive.auto`, `immersive.springs`, `immersive.state` and
+  others.
+- When the developer console gets no answer from the game for 30 seconds, it now says how many frames have run and
+  whether the game stopped inside OpenFairway's own work or outside it.
+
+### Known limits
+- The cart is one solid model in the game, so its wheels and its steering wheel do not turn, and the wheels move
+  with the body. It makes no sound.
+- Spectators and bushes do not stop the golfer or the cart, and at a tee the cart may be parked among the
+  spectators.
+
+### Testing
+In 2K25, 2K23 and 2K21: a shot followed by the trip to the ball by cart, getting in and out looked at frame by
+frame in slow motion, holing out followed by the trip to the next tee, and the game's hints staying hidden on the
+way. In 2K25 also the whole way on foot, a wall in the way, skipping with Esc, and the springs measured on a set
+drive: about 2 degrees of squat setting off, 4 of dive under the brake and 4 to 6 of lean in a bend. In 2K23 also
+water in the way on foot and in the cart, and the cart switched off in the settings. In 2K21 the trip waits for the
+tips the game shows a new player. The Climb's walking was measured again in 2K23 and is unchanged.
+
+One run in 2K23 stopped responding during a drive to the next tee, with no crash report. It did not happen again
+in over twenty further trips there, and the cause is not known. If the game ever stops on the way to the ball,
+please report it with `OpenFairway\logs\openfairway.log`.
+
+The runs were driven through the developer console with a test auto-pilot, so physical keyboard and controller
+input, rounds with more than one player, and other courses still need playtesting. The auto-pilot does not steer
+round trees, water or grandstands; a player has to.
+
 ## 0.10.0 - 2026-12-31
 
 ### The Climb: movement on foot

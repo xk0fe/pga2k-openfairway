@@ -56,6 +56,7 @@ The pictures are from PGA TOUR 2K25.
 | Local rounds, training, course designer | Yes | Yes | Yes |
 | Offline progression | MyPLAYER and equipment | Local XP | Local XP |
 | The Climb | Yes | Yes, in CASUAL | Yes, in PGA TOUR |
+| Immersive Mode | Yes | Yes | Yes |
 | Topgolf | Not yet | Yes | Not in this game |
 
 ## The Climb
@@ -103,6 +104,33 @@ The **Pro Shop** sells original Kestrel Works, Copperline and Northstar Pro equi
 rating in simulated events. In 2K21 and 2K23 each tier is also free to claim at 1,200, 4,800 and 12,000 equipment XP.
 **Test Your Bag** is a four-shot target game for trying it out. Rounds you play yourself use the game's own bag.
 
+## Immersive Mode
+
+After a shot you go to your ball yourself. The screen fades, your golfer is back where they hit from, and a golf cart
+is parked beside them. Walk, run, or drive there. When you arrive the game takes over again for the next shot.
+After you hole out, the same takes you from the green to the next tee.
+
+<p align="center"><img src="docs/images/immersive.jpg" alt="Driving the golf cart to the ball" width="760"></p>
+
+The cart is the one from the game's own course props. It rides on springs: it squats when you set off, dives when
+you brake, leans in bends and rocks over rough ground, and it is slower in the rough and in sand. Your golfer walks
+round to the driver's side, steps in and sits down, steers with both hands on the wheel, and steps out again.
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| Walk, or drive and steer | WASD | Left stick |
+| Run | Hold Shift | Hold right trigger |
+| Look | Arrow keys | Right stick |
+| Get in or out of the cart | E | A |
+| Skip to the ball | Esc | B |
+
+Water stops you: go round it, or skip. Shots that end closer than 8 metres are not walked. Online rounds are left
+alone. In `mods\ImmersiveMode\data\settings.json` you can go on foot only (`"Cart": false`), change the 8 metres
+(`"MinDistance"`), leave out the trip to the next tee (`"BetweenHoles": false`) or switch the mod off.
+
+The cart is one solid model in the game, so its wheels and steering wheel do not turn, and it makes no sound.
+Walls, grandstands and water stop it; spectators and bushes do not.
+
 ## Mods
 
 | Mod | What it does |
@@ -112,6 +140,7 @@ rating in simulated events. In 2K21 and 2K23 each tier is also free to claim at 
 | Offline Career | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer. |
 | Offline Progression | Rounds earn XP at 3x pace. Change it in `mods\OfflineProgression\data\settings.json`. |
 | The Climb | The story career described above. |
+| Immersive Mode | Walk or drive a golf cart to your ball after each shot. |
 
 Switch mods on and off in the launcher or with F8 in the game. To install a mod, drop its `.zip` on the launcher.
 
