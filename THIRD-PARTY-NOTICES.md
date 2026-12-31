@@ -1,6 +1,7 @@
 # Third-party notices
 
-OpenFairway's own code is MIT-licensed (see `LICENSE`). The release package also bundles the following, unmodified.
+OpenFairway's own code is MIT-licensed (see `LICENSE`). The release package also bundles the following programs,
+unmodified.
 
 | Component | Licence | Where | Source |
 |---|---|---|---|
@@ -10,8 +11,21 @@ OpenFairway's own code is MIT-licensed (see `LICENSE`). The release package also
 Unity Doorstop is used as a separate, replaceable library: it is the unmodified upstream build, loaded next to the
 game, and can be swapped for any compatible build of the same version.
 
-Tools in `tools/` use Python packages (NumPy, SciPy, Pillow, moderngl, rasterio, laspy, requests, shapely) and ffmpeg at
-development time only; none of them is part of the package.
+Tools in `tools/` use Python packages (NumPy, SciPy, Pillow, moderngl, rasterio, laspy, requests, shapely, UnityPy),
+ffmpeg and the Unity editor at development time only; none of them is part of the package.
+
+## Animation
+
+The golfer's standing, walking and running in The Climb's jobs on foot are motion from the Universal Animation
+Library by Quaternius, which its author gives to the public domain.
+
+| Work | Author | Licence | Where | Source |
+|---|---|---|---|---|
+| Universal Animation Library, Standard pack: the clips `Idle_Loop`, `Walk_Formal_Loop` and `Jog_Fwd_Loop` | Quaternius | CC0 1.0 (public domain) | `files\payload\mods\TheClimb\assets\openfairway-moves` | https://quaternius.itch.io/universal-animation-library |
+
+The three clips are changed: `tools/make-moves.ps1` imports them as motion for any human skeleton, turns the idle
+into a plain upright stand, and writes them to one Unity asset bundle. The pack itself is not in this repository.
+Quaternius does not endorse OpenFairway.
 
 ## Data
 
@@ -29,5 +43,5 @@ the photo and the drawing of the course. The downloaded data itself is not in th
 The blueprint is a work produced from OpenStreetMap data; the launcher credits it on the sheet itself
 ("MAP © OPENSTREETMAP CONTRIBUTORS"). Neither agency, nor the OpenStreetMap Foundation, endorses OpenFairway.
 
-PGA TOUR 2K25 and PGA TOUR 2K23 are trademarks of their owners. OpenFairway contains no code, assets or data from
-either game; it reads what it needs from the running game at run time.
+PGA TOUR 2K25, PGA TOUR 2K23 and PGA TOUR 2K21 are trademarks of their owners. OpenFairway contains no code, assets
+or data from any of the games; it reads what it needs from the running game at run time.

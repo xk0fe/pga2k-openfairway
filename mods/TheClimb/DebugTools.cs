@@ -37,6 +37,12 @@ public sealed partial class TheClimb
             if (_roam != null) _roam.Orbit = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture) * MathF.PI / 180;
         });
 
+        // Points the roaming camera a compass way, in degrees: 0 looks along +Z, 90 along +X.
+        ctx.Actions.Register("climb.roamview", arg =>
+        {
+            if (_roam != null) _roam.View = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture) * MathF.PI / 180;
+        });
+
         // Where the roaming golfer is, who is near and what the job wants, for the log.
         ctx.Actions.Register("climb.roamstate", () =>
         {
@@ -56,6 +62,15 @@ public sealed partial class TheClimb
             _state.ActionsLeft = Math.Max(1, _state.ActionsLeft);
             var course = ThisWeek.Course ?? ctx.Ui.Courses.All[0];
             _courseShift = new CourseShift(course, _rounds.CurrentIds(), 0) { EnteredMatch = true, RoamTried = true, Direct = true };
+        });
+
+        // Records the roaming golfer's feet frame by frame. Called again, it writes trace.txt to the data folder,
+        // for tools/foot-slip.py.
+        ctx.Actions.Register("climb.roamtrace", arg =>
+        {
+            if (RoamGait.Trace == null) { RoamGait.Trace = new System.Text.StringBuilder(); return; }
+            File.WriteAllText(Path.Combine(ctx.DataDirectory, "trace.txt"), RoamGait.Trace.ToString());
+            RoamGait.Trace = null;
         });
 
         // Puts the roaming golfer on the job's current marker.

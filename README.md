@@ -72,6 +72,10 @@ Jobs are played on foot. Choose **Work a Shift → Play Shift** and start a solo
 first tee you walk your own golfer around the hole and talk to the people working and playing there. Each of them is a
 made-up character from the game's own character creator, so nobody looks like your golfer.
 
+Standing, walking and running are real animation clips played on your golfer, with each foot held on the ground
+while it carries weight. The golfer steps round to turn on the spot, leans into bends at a run and puts
+the club away while on foot.
+
 | Job | What you do |
 |---|---|
 | Range technician | Collect the stray range balls for the head professional. Members may ask you for yardages. |
@@ -192,4 +196,5 @@ their owners. The screenshots show the game running with OpenFairway.
 ## Licence
 
 OpenFairway is released under the [MIT licence](LICENSE). The release package also contains Unity Doorstop
-(LGPL-2.1) and the .NET runtime (MIT). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+(LGPL-2.1), the .NET runtime (MIT) and three public-domain (CC0) animation clips by Quaternius. See
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

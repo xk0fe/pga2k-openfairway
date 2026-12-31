@@ -50,7 +50,7 @@ public sealed partial class TheClimb
     {
         try
         {
-            _roam = new Roam(_ctx.Runtime, _ctx.Game.Id, _cast);
+            _roam = new Roam(_ctx.Runtime, _ctx.Game.Id, System.IO.Path.Combine(_ctx.ModDirectory, "assets"), _cast);
             _roamJob = RoamJob.For(Job.Key);
             _roamJob.Begin(_roam);
             if (_roam.Trouble != null) _ctx.Log.Info("Free roaming: " + _roam.Trouble);

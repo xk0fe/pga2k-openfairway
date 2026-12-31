@@ -23,6 +23,7 @@ internal sealed unsafe class RoamEngine
         ["PlayableOutputHandle"] = (Core, "UnityEngine.Playables"),
         ["Terrain"] = ("UnityEngine.TerrainModule", "UnityEngine"),
         ["Collider"] = ("UnityEngine.PhysicsModule", "UnityEngine"),
+        ["AssetBundle"] = ("UnityEngine.AssetBundleModule", "UnityEngine"),
         ["Player"] = ("HB.Golf", ""), ["PlayerModel"] = ("HB.Golf", ""), ["CameraManager"] = ("HB.Golf", ""),
         ["PlayerAnimation"] = ("HB.Golf", "HB.Golf.Animation"),
         ["PlayerAssetsLoadManager"] = ("HB.Golf", ""), ["ModelPreferences"] = ("HB.Golf", ""),
@@ -156,11 +157,27 @@ internal sealed unsafe class Puppet : IDisposable
     private byte* _memory;
     private readonly int _count;
     private readonly float[] _weights, _targets;
+    private readonly double[] _times;
     private Move _move;
     private Move? _after;
     private double _clock;
     private static bool? _boxedThis;
     internal readonly float[] Lengths;
+
+    /// <summary>How long a blend to or from each clip takes, seconds. A clip that stands the character very
+    /// differently from the others wants longer.</summary>
+    internal readonly float[] Fades;
+
+    /// <summary>True while one move is blending into another.</summary>
+    internal bool Blending
+    {
+        get
+        {
+            for (var i = 0; i < _count; i++)
+                if (_weights[i] != _targets[i]) return true;
+            return false;
+        }
+    }
 
     // A struct in the game is used through a small block here: a blank header, the struct, a blank tail.
     // Depending on the engine version a struct's own methods want a pointer to the header or to the struct.
@@ -169,13 +186,18 @@ internal sealed unsafe class Puppet : IDisposable
     private IntPtr This(int index) => (IntPtr)(_boxedThis == true ? Data(index) - 16 : Data(index));
     private const int Graph = 0, Output = 1, Mixer = 2, FirstClip = 3;
 
-    internal Puppet(RoamEngine e, IntPtr animator, IReadOnlyList<IntPtr> clips, Move start)
+    /// <param name="fitFeet">For clips made on another body: the animator puts the feet where the clip
+    /// has them on the ground, whatever the build of the character.</param>
+    internal Puppet(RoamEngine e, IntPtr animator, IReadOnlyList<IntPtr> clips, Move start, bool fitFeet = false)
     {
         _e = e;
         _count = clips.Count;
         _weights = new float[_count];
         _targets = new float[_count];
         Lengths = new float[_count];
+        Fades = new float[_count];
+        _times = new double[_count];
+        Array.Fill(Fades, .22f);
         _memory = (byte*)NativeMemory.AllocZeroed((nuint)((FirstClip + _count) * Slot));
         try
         {
@@ -191,6 +213,11 @@ internal sealed unsafe class Puppet : IDisposable
             for (var i = 0; i < _count; i++)
             {
                 Store(FirstClip + i, e.Call("AnimationClipPlayable", "Create", IntPtr.Zero, (IntPtr)Data(Graph), clips[i]));
+                if (fitFeet)
+                {
+                    byte on = 1;
+                    e.Call("AnimationClipPlayable", "SetApplyFootIK", This(FirstClip + i), (IntPtr)(&on));
+                }
                 Lengths[i] = RoamEngine.Value<float>(e.Call("AnimationClip", "get_length", clips[i]));
                 var port = i;
                 e.Call("PlayableGraph", "ConnectInternal", This(Graph), (IntPtr)Data(FirstClip + i), (IntPtr)(&zero), (IntPtr)Data(Mixer), (IntPtr)(&port));
@@ -231,7 +258,25 @@ internal sealed unsafe class Puppet : IDisposable
     private void Weight(int track, float weight) =>
         _e.Call("PlayableHandle", "SetInputWeight(System.Int32,System.Single)", This(Mixer), (IntPtr)(&track), (IntPtr)(&weight));
 
-    private void Time(int track, double time) => _e.Call("PlayableHandle", "SetTime", This(FirstClip + track), (IntPtr)(&time));
+    private void Time(int track, double time)
+    {
+        _times[track] = time;
+        _e.Call("PlayableHandle", "SetTime", This(FirstClip + track), (IntPtr)(&time));
+    }
+
+    /// <summary>Sets the mix by hand, for a character whose clips are blended by its own logic instead of
+    /// <see cref="Play"/> and <see cref="Update"/>: how much of each clip, and where in each clip.</summary>
+    internal void Mix(ReadOnlySpan<float> weights, ReadOnlySpan<double> times)
+    {
+        if (_memory == null) return;
+        for (var i = 0; i < _count; i++)
+        {
+            Time(i, times[i]);
+            if (_weights[i] == weights[i]) continue;
+            _weights[i] = _targets[i] = weights[i];
+            Weight(i, weights[i]);
+        }
+    }
 
     internal Move Current => _move;
     internal bool Finished => !_move.Loop && _clock >= _move.To;
@@ -257,10 +302,16 @@ internal sealed unsafe class Puppet : IDisposable
             else _clock = _move.To;
         }
         Time(_move.Track, _clock);
+        // A move that is fading out holds the pose it was left in. Left alone its clip would play on.
+        for (var i = 0; i < _count; i++)
+            if (i != _move.Track && _weights[i] > 0) Time(i, _times[i]);
+        var fade = 0f;
+        for (var i = 0; i < _count; i++)
+            if (_weights[i] != _targets[i]) fade = Math.Max(fade, Fades[i]);
         for (var i = 0; i < _count; i++)
         {
             if (_weights[i] == _targets[i]) continue;
-            var step = dt / .22f;
+            var step = dt / fade;
             _weights[i] = _targets[i] > _weights[i] ? Math.Min(_targets[i], _weights[i] + step) : Math.Max(_targets[i], _weights[i] - step);
             Weight(i, _weights[i]);
         }

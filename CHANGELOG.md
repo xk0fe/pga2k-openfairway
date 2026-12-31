@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.10.0 - 2026-12-31
+
+### The Climb: movement on foot
+- **Real animation.** Standing, walking and running are now animation clips played on your golfer by the game's own
+  animator, in place of a stride worked out by code. The three clips come from Quaternius's Universal Animation
+  Library, which is in the public domain (CC0), and ship with the mod.
+- **Feet stay where they are put.** A foot on the ground is held there from the moment the heel comes down until the
+  toes leave: by the heel first, then by the ball of the foot as it rolls on to the toes. On slopes too.
+- **Turning on the spot.** Asked to go another way while standing, the golfer steps round a foot at a time and sets
+  off when they face it. On the move the golfer goes the way they face, slows through a sharp turn and leans into a
+  bend at a run.
+- **A natural stand.** Upright, feet together, arms at the sides, with the small movement of somebody waiting.
+- **People in the way.** The golfer walks round somebody in their path and no longer walks on the spot against them
+  or against the edge of the job's area.
+- **The people on a job** step round to face you instead of swivelling, and go from a practice swing back to
+  standing without a jump.
+- The golfer's club is put away while they are on foot.
+
+### For developers
+- `tools/make-moves.ps1` builds the animation file from the library with the Unity editor, and rewrites it so that
+  all three games can load it.
+- With `debug.txt` in the mod's data folder, the console action `climb.roamtrace` records the feet frame by frame
+  and `tools/foot-slip.py` measures how far they move while on the ground.
+
+### Testing
+In 2K25, 2K23 and 2K21, with the release installed: standing, walking, running, turning on the spot and sharp bends
+with the feet traced frame by frame, then the coaching job played from start to pay with the game forced to clear
+its memory along the way, and three more jobs started one after another in the same session. On a straight walk or
+run a foot on the ground moves about a millimetre a frame. In a sharp turn a planted foot turns on the spot with the
+body, or is picked up and put down again, and moves two or three centimetres in a frame while it does. In 2K25 also
+a slope of about 1 in 6, walking into and round a person, and tight circles (those in 2K23 too). The golfer was a
+man in 2K25 and 2K23 and a woman in 2K21. The runs were driven through the developer console at a steady frame rate,
+so physical keyboard and controller input, low or uneven frame rates, steeper ground and other courses still need
+playtesting.
+
 ## 0.9.0 - 2026-12-30
 
 ### PGA TOUR 2K21: career rounds no longer close the game
