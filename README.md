@@ -137,7 +137,7 @@ Walls, grandstands and water stop it; spectators and bushes do not.
 |---|---|
 | Offline Main Menu | The offline menu and the in-game mod manager (F8). |
 | Skip Intro Videos | Gets you to the title screen in seconds. |
-| Offline Career | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer. |
+| Offline Career | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer. In 2K21 it also keeps your season points and player level. |
 | Offline Progression | Rounds earn XP at 3x pace. Change it in `mods\OfflineProgression\data\settings.json`. |
 | The Climb | The story career described above. |
 | Immersive Mode | Walk or drive a golf cart to your ball after each shot. |

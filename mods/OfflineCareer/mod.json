@@ -1,9 +1,9 @@
 {
   "name": "Offline Career",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "author": "OpenFairway",
   "games": ["pga2k25", "pga2k23", "pga2k21"],
-  "openfairway": "0.7.0",
-  "description": "Play the native PGA TOUR career offline with a local save. In 2K25 this also keeps a local MyPLAYER golfer.",
+  "openfairway": "0.11.1",
+  "description": "Play the native PGA TOUR career offline with a local save. In 2K25 this also keeps a local MyPLAYER golfer; in 2K21 your season points and player level.",
   "icon": "Icon_Flag"
 }

@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.11.1 - 2027-01-01
+
+### Fixed: the PGA TOUR 2K21 career ([#3](https://github.com/xk0fe/pga2k-openfairway/issues/3))
+- **The career moves on after a round.** A finished round used to leave the career where it was: the home offered
+  the same event again, and the game showed network errors. The game was sending the scorecard, the event and the
+  season to its server and waiting for an answer. Those requests are now answered on your PC. The event is
+  completed, the next one comes up, and a finished season leads to the choice of the next tour. The career is
+  saved after every round, when a season ends and when a new one starts.
+- **Your season points are kept.** The game asked its server for your results of the season's earlier events each
+  time the career was opened. They are now kept in `mods\OfflineCareer\data\season-results.txt` and given back
+  to the game, so the standings are right after a restart.
+- **Your player level is kept.** The experience a round earns was only held by the server. It is now kept in
+  `mods\OfflineCareer\data\level.txt` and given back at the next start, and the header shows the level that goes
+  with it.
+- The "unknown network error" notices (HB-RS) that the career raised offline are closed out of sight.
+
+### Not unlocked
+In 2K21 a new level pays out currency and a store item. OpenFairway does not hand those out: the project's rule is
+that nothing from the store is unlocked, and that covers what the game itself would have given. The level goes up,
+the reward notices are not shown, nothing is added to your wardrobe, and the balance stays at zero.
+
+### For developers
+- `ctx.Ui.ClosePopups(text)` closes any game popup whose message contains the text, through the popup's own
+  cancel handler. It is for notices the game raises about something a mod already looks after.
+
+### Known limits (2K21 career)
+- A round in progress is not offered again after the game is closed: the home shows the event as not started.
+  Finish a round in one sitting.
+- After a season the game lets you pick any tour. It does not work out promotion from the standings, because it
+  asks its server for that.
+- Results of events played with 0.11.0 or earlier are not in the standings; events played from now on are.
+
+### Testing
+In 2K21, starting from a career that 0.11.0 had left on a finished Q-School round (the state in the report): the
+round was played again and the career went on to the tour choice. A Korn Ferry Tour season was started and its six
+events played, with the game closed and started again after most of them. Each time the next event was up, and
+the level and a zero balance were in the header. The season's points were kept from the third event on, when that part
+was added: after two more events and two restarts the standings showed their sum. The season ended at the tour
+choice, and a PGA TOUR season was started and saved. A new career with no save was also started, its Q-School round
+played and the game restarted. The installed 0.11.1 package was then run through a tour choice, a new season and
+one more event. After the level-ups the game's list of unlocked items was empty. 2K23 and 2K25 were
+started with the same build and their careers opened as before. The career and offline-guard test projects pass.
+
+Not tested: a round ended by holing out on the 18th. Every round was ended with the game's debug call that
+completes the course, two of them after 17 holes played stroke by stroke, because the debug hole-out never reaches
+the last hole. Also not tested: events set to more than one round, sponsor contracts on the PGA TOUR, and the
+career's Statistics and Records pages. The runs were driven through the developer console, so physical keyboard
+and controller input was not used. If your career still does not move on, please reopen the issue with
+`OpenFairway\logs\openfairway.log`.
+
 ## 0.11.0 - 2026-12-31
 
 ### New mod: Immersive Mode

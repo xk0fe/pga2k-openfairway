@@ -60,8 +60,14 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
             ctx.Actions.Register("player.addxp", AddXp);
             ctx.Actions.Register("player.addequipmentxp", AddEquipmentXp);
         }
+        // 2K21 raises a server error notice for requests that have no bearing on an offline career.
+        if (ctx.Game.Id == Pga2K21) ctx.Ui.ClosePopups(NetworkErrorCode);
         ctx.MainThread.Update += Tick;
-        ctx.MainThread.Quitting += () => SavePlayer("on exit");
+        ctx.MainThread.Quitting += () =>
+        {
+            SavePlayer("on exit");
+            if (ctx.Game.Id == Pga2K21) KeepLevel();
+        };
     }
 
     private bool Resolve()
@@ -193,21 +199,39 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
         var frame = _ctx.MainThread.Frame;
         try
         {
-            if (frame % 60 == 0) GuardClubPass();
-            if (!_active || frame % 15 != 0) return;
+            if (frame % 60 == 0)
+            {
+                GuardClubPass();
+                if (_ctx.Game.Id == Pga2K21) GuardScorecardCheck();
+            }
+            if (!_active) return;
+            var is2K21 = _ctx.Game.Id == Pga2K21;
+            if (is2K21 && frame % 5 == 0) KeepSeason();
+            if (frame % 15 != 0) return;
             if (_gateOpen && (DateTime.UtcNow > _gateCloses || _ctx.Ui.IdleScreen?.StartsWith(CareerScreenPrefix, StringComparison.Ordinal) == true))
             {
                 _gateOpen = false;
                 _ctx.Log.Info("Career is open; the game is back in its offline mode.");
             }
             Prepare();
-            if (_ctx.Game.Id == "pga2k21") MatchLocalCourses();
+            if (is2K21)
+            {
+                MatchLocalCourses();
+                if (frame % 300 == 0)
+                {
+                    RestoreLevel();
+                    KeepLevel();
+                    ShowLevel();
+                }
+            }
             if (_ctx.Game.Id == "pga2k25") CheckRoundResume();
             if (DateTime.UtcNow >= _nextSave) SavePlayer("periodic");
         }
         catch (Exception e)
         {
             _broken = true;
+            // Never leave the game acknowledging its own saves without storing them.
+            if (_answering) _rt.SetStaticField(_endpoint, "serverTarget", _serverTarget);
             _ctx.Log.Error("Offline career stopped after an error: " + e);
         }
     }
@@ -263,8 +287,9 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
         var current = _rt.ReadString(_rt.GetStaticField<IntPtr>(_user, "golfUserIdCache"));
         if (current != LocalUserId) _rt.SetStaticReference(_user, "golfUserIdCache", _rt.NewString(LocalUserId));
 
-        // 2. The career's own "are we online" gate: always up in 2K25, only on the way in where the game keeps it (2K23).
-        byte online = !OwnsGolfer || _gateOpen ? (byte)1 : (byte)0;
+        // 2. The career's own "are we online" gate: always up in 2K25, only on the way in where the game keeps it
+        //    (2K23), and in 2K21 also while a round is set up (LocalSeason).
+        byte online = !OwnsGolfer || _gateOpen || _roundStarting ? (byte)1 : (byte)0;
         if (_rt.GetStaticField<byte>(_connection, "_gameOnline") != online) _rt.SetStaticField(_connection, "_gameOnline", online);
 
         // The season's official courses ship with the game; tell it to use those copies instead of asking the server.

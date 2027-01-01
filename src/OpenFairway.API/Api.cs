@@ -82,6 +82,10 @@ public interface IGameUi
     /// message the popup is suppressed instead.</summary>
     void ReplacePopup(string gamePopupName, string? header, string? message);
 
+    /// <summary>Closes any game popup whose message contains the given text, out of sight, through the
+    /// popup's own cancel handler. For notices the game raises about something a mod already looks after.</summary>
+    void ClosePopups(string messageContains);
+
     IMainMenu MainMenu { get; }
 
     /// <summary>True while the main menu is the screen in front and no popup is open: a good moment to show your own.</summary>

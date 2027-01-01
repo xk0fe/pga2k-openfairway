@@ -39,6 +39,10 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private readonly List<(string Pattern, string Replacement)> _textRules = new();
     private readonly Dictionary<string, (string? Header, string? Message)> _popupRules = new();
     private readonly HashSet<IntPtr> _handledPopups = new();
+    private readonly List<string> _popupTextRules = new();
+    private readonly HashSet<IntPtr> _notedPopups = new();
+    private readonly List<(IntPtr Transform, System.Numerics.Vector3 Scale, long Until)> _shrunk = new();
+    private const int ShrunkFrames = 120;
     private int _tileResets;
     private IntPtr _mainMenuClass, _getComponentsInChildren, _detailedChoice;
     private readonly Dictionary<IntPtr, string> _labelOverrides = new();
@@ -51,7 +55,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private IntPtr _instantiate, _getComponent, _getText, _setText, _textType, _goGetTransform, _getColor, _setColor, _setDisabledIf;
     private IntPtr _getFontSize, _setFontSize, _getAnchoredPosition, _setAnchoredPosition, _setAnchorMin, _setAnchorMax, _setOffsetMin, _setOffsetMax;
     private IntPtr _setSiblingIndex, _texture2DClass, _loadImage, _rawImageType, _setTexture, _setRawColor, _setSizeDelta, _addComponent, _setBestFit, _setHorizontalOverflow, _setVerticalOverflow;
-    private IntPtr _gameObjectClass, _setParent, _getLayer, _setLayer, _setLocalScale, _setRaycastTarget, _nodeTransformType, _destroy;
+    private IntPtr _gameObjectClass, _setParent, _getLayer, _setLayer, _setLocalScale, _getLocalScale, _setRaycastTarget, _nodeTransformType, _destroy;
     private IntPtr _getTexture, _setUvRect, _getRect, _setWrapMode, _setHideFlags;
 
     // Live state.
@@ -148,6 +152,11 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
 
     public void ReplacePopup(string gamePopupName, string? header, string? message) => _popupRules[gamePopupName] = (header, message);
 
+    public void ClosePopups(string messageContains)
+    {
+        if (messageContains.Length > 0 && !_popupTextRules.Contains(messageContains)) _popupTextRules.Add(messageContains);
+    }
+
     public void ShowNotice(string header, string message)
     {
         try
@@ -240,7 +249,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         try
         {
             if (!Resolve()) return;
-            if (_popupRules.Count > 0) ApplyPopupRules();
+            if (_popupRules.Count > 0 || _popupTextRules.Count > 0) ApplyPopupRules();
             if (frame % 10 == 0) ApplyMenuRules();
             if (!_coursesAsked && IdleScreen == "MainMenu")
             {
@@ -266,6 +275,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             if (_mainMenuClass != IntPtr.Zero) _rt.SetStaticField<byte>(_mainMenuClass, "offlineModeInfoPopupShown", 1);
         }
 
+        if (_shrunk.Count > 0) RestoreShrunk();
         if (!Live(ref _popupContainer, _popupContainerClass)) return;
         // Waiting popups are rewritten before they are ever drawn; the visible one is checked as well.
         var queue = Field(_popupContainer, "popupQueue");
@@ -282,7 +292,14 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         var instance = HasField(popup, "instance") ? Field(popup, "instance") : IntPtr.Zero;
         var model = instance == IntPtr.Zero ? IntPtr.Zero : Field(instance, "model");
         var name = model == IntPtr.Zero ? null : InspectorName(model);
-        if (name == null || !_popupRules.TryGetValue(name, out var rule)) return;
+        if (name == null) return;
+        if (!_popupRules.TryGetValue(name, out var rule))
+        {
+            // No rule for this popup by name: it may still be one a mod asked to have closed by what it says.
+            if (!ClosedByText(model)) return;
+            rule = (null, null);
+            Shrink(instance);
+        }
 
         if (rule.Message == null)
         {
@@ -326,6 +343,40 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
                 _rt.Invoke(_setText, text, _rt.NewString(rule.Header));
             else if (shown != rule.Message && (shown == oldMessage || shown.StartsWith("You have lost your connection", StringComparison.Ordinal)))
                 _rt.Invoke(_setText, text, _rt.NewString(rule.Message));
+        }
+    }
+
+    /// <summary>Takes a popup that is being closed out of sight for the frames its fade would still be drawn.
+    /// The game may use the same view for a later popup, so its size is given back shortly afterwards.</summary>
+    private void Shrink(IntPtr instance)
+    {
+        var root = HasField(instance, "root") ? Field(instance, "root") : IntPtr.Zero;
+        if (root == IntPtr.Zero || !_rt.IsAlive(root)) return;
+        var transform = _rt.Invoke(Carousel ? _getTransform : _goGetTransform, root);
+        if (transform == IntPtr.Zero) return;
+        var known = _shrunk.FindIndex(x => x.Transform == transform);
+        if (known >= 0)
+        {
+            _shrunk[known] = (transform, _shrunk[known].Scale, _mainThread.Frame + ShrunkFrames);
+            return;
+        }
+        var boxed = _rt.Invoke(_getLocalScale, transform);
+        if (boxed == IntPtr.Zero) return;
+        var scale = *(System.Numerics.Vector3*)(boxed + 2 * IntPtr.Size);
+        var nothing = stackalloc float[3];
+        _rt.Invoke(_setLocalScale, transform, (IntPtr)nothing);
+        _rt.Pin(transform);
+        _shrunk.Add((transform, scale, _mainThread.Frame + ShrunkFrames));
+    }
+
+    private void RestoreShrunk()
+    {
+        for (var i = _shrunk.Count - 1; i >= 0; i--)
+        {
+            var (transform, scale, until) = _shrunk[i];
+            if (_mainThread.Frame < until) continue;
+            _shrunk.RemoveAt(i);
+            if (_rt.IsAlive(transform)) _rt.Invoke(_setLocalScale, transform, (IntPtr)(&scale));
         }
     }
 
@@ -527,6 +578,30 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private string? InspectorName(IntPtr model) => _rt.ReadString(Field(model, "<inspectorName>k__BackingField"));
     private IntPtr[] Models(IntPtr arrayModel) => _rt.ReadArray(Field(arrayModel, "_models"));
 
+    /// <summary>Whether a popup's message holds one of the texts mods asked to have closed.</summary>
+    private bool ClosedByText(IntPtr model)
+    {
+        if (_popupTextRules.Count == 0 || !HasField(model, "_models")) return false;
+        var parts = Models(model);
+        if (parts.Length == 0 || parts[0] == IntPtr.Zero || !HasField(parts[0], "looseData")) return false;
+        foreach (var (key, entry) in _rt.ReadStringDictionary(Field(parts[0], "looseData")))
+        {
+            if (key != "MVC.Bindings+Value" || entry == IntPtr.Zero) continue;
+            var source = Field(entry, "data");
+            if (source == IntPtr.Zero || !HasField(source, LocalizedField)) return false;
+            var message = _rt.ReadString(Field(source, LocalizedField));
+            if (message == null) return false;
+            foreach (var wanted in _popupTextRules)
+                if (message.Contains(wanted, StringComparison.Ordinal))
+                {
+                    if (_notedPopups.Add(model)) Log.Info("Closed a game notice: " + message.ReplaceLineEndings(" "));
+                    return true;
+                }
+            return false;
+        }
+        return false;
+    }
+
     private string? NameText(IntPtr model)
     {
         foreach (var (key, entry) in _rt.ReadStringDictionary(Field(model, "looseData")))
@@ -616,6 +691,7 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         _getLayer = _rt.FindMethod(gameObject, "get_layer", 0);
         _setLayer = _rt.FindMethod(gameObject, "set_layer", 1);
         _setLocalScale = _rt.FindMethod(transform, "set_localScale", 1);
+        _getLocalScale = _rt.FindMethod(transform, "get_localScale", 0);
         _setRaycastTarget = rawImage == IntPtr.Zero ? IntPtr.Zero : _rt.FindMethod(rawImage, "set_raycastTarget", 1);
         _destroy = _rt.FindMethod(unityObject, "Destroy(UnityEngine.Object)");
         var nodeTransform = _rt.FindClass("HB.Golf", "MVC", "NodeTransform");
