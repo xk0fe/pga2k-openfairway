@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.12.0 - 2027-01-02
+
+### Added: Topgolf and Challenges in PGA TOUR 2K25 ([#4](https://github.com/xk0fe/pga2k-openfairway/issues/4))
+- **Topgolf.** The TOPGOLF tile is on the HOME tab. NEW MATCH starts a local match, solo or with guests on the
+  same PC. The other three choices in its menu are online ones, and the game says so when you pick them.
+- **Challenges.** A new mod, on the PLAY tab. The game ships with its challenges, but reaches them through a map it
+  gets from its servers, so offline its own menu is empty. The mod lists 236 of them by course, shows each one's
+  limits and objectives in the game's own words, and starts it through the game's own lobby. The objectives you
+  meet are counted and kept in `mods\Challenges\data\stars.json`.
+- Nothing is paid out for a challenge. The game's rewards for them are VC, which is store currency.
+- Left out of the list: the developers' test and showcase set-ups, two unfinished entries, and 11 challenges on
+  courses that are not in the game's files.
+
+### Changed: what is on after installing
+- **Immersive Mode and The Climb are optional and start switched off.** A new install has the offline menu, the
+  intro skip, the offline career, offline progression and (in 2K25) Challenges on. Switch the other two on in the
+  launcher or with F8 in the game.
+- **When you update:** Immersive Mode is switched off once. The Climb is switched off once too, unless you have a
+  Climb career in that game, in which case it stays on. Whatever you choose afterwards is kept through later
+  updates: the installer decides on or off only once for each mod (`OpenFairway\mod-defaults.txt`).
+- **The main menu only offers what is switched on.** THE CLIMB is shown when that mod runs. In 2K25 the PLAY tab
+  holds Challenges, The Climb and Training; with neither mod on there is no PLAY tab and Training is under DESIGN.
+
+### Fixed
+- **The custom main menu could switch itself off during a session**, leaving the game's own menu with its online
+  tiles. The menu kept looking through tabs it had taken off the menu, which the game was free to delete. They are
+  now kept for as long as the menu uses them. Seen in 2K25 after backing out of a lobby.
+- **2K25: the main menu sometimes came back with dimmed tiles that did nothing**, and with every tab in HOME's
+  layout, until the game was restarted. About one return to the menu in ten, more often after a round. The menu
+  refreshed its tiles a moment before the game had finished showing the menu; it waits for that now.
+- **2K25: QUICK PLAY did nothing after a visit to the Topgolf lobby.** Coming back from a lobby the game makes
+  its own tiles anew, and the menu now refreshes for them each time instead of once.
+- **Esc in a mod's screen could reach the game as well**: it closed the screen and brought up the game's EXIT
+  GAME question. The game got its input back the moment the screen closed, with the key still held. It now gets
+  it back once the key or button is let go. Seen in 2K25 on the Challenges list after a round.
+- A tile of the game's own that the game greys out while offline is usable when a mod puts it on the menu. Tiles
+  moved between tabs are no longer lost when the tab they came from is laid out first.
+- **The menu banner turned white after a round** (2K25). The game unloads the course photo behind the wordmark
+  when a round starts; the banner now gets a new one.
+- **Immersive Mode stays out of Topgolf, challenges, lessons, the practice ground and course designer test
+  play.** There the game places the golfer for each shot, and there is no way to the ball to travel.
+- **2K21: the MyCAREER card shrank to a thin row** once you had been anywhere and come back to the menu, and it
+  showed Local Match's line of text. It keeps its card now, with its own text.
+- **Immersive Mode kept the walk on screen when the round ended during it**, with the results waiting behind
+  it. The walk now ends as soon as the game puts another screen in front of the round.
+- In 2K23 and 2K21 the notice after a round pointed to The Climb's Pro Shop even with The Climb switched off. The
+  experience is still counted; the notice is only shown while The Climb is on.
+- The round notice said "1 holes".
+
+### Documentation
+- **[The included mods](docs/mods.md)** is a new page with every mod in detail: what it does, which games it
+  runs in and which kinds of play it affects. The Climb and Immersive Mode moved there from the README, which now
+  covers installing, what works in each game and the list of mods.
+
+### For developers
+- `"default": "off"` in a bundled mod's `mod.json` makes it optional.
+- `GameTile.Topgolf` is the TOPGOLF tile in 2K25.
+- `ctx.Runtime.Hold(obj)` keeps a game object alive until `Release(handle)`. Use it for objects a mod needs for
+  a while; `Pin` is for those it needs until the game closes.
+
 ## 0.11.1 - 2027-01-01
 
 ### Fixed: the PGA TOUR 2K21 career ([#3](https://github.com/xk0fe/pga2k-openfairway/issues/3))

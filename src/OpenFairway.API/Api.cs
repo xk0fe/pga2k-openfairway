@@ -360,7 +360,8 @@ public enum MenuTab { Home = 0, Play = 1, Compete = 2, Design = 3, Player, Pract
 
 /// <summary>Tiles the game already has and that work offline. Not every game has every one: QuickPlay is LOCAL
 /// MATCH in 2K21 and 2K23. Settings and Exit are available in 2K21. Topgolf is the local Topgolf
-/// match (LOCAL MATCH on the TOPGOLF tab). A tile the game does not have is left out.</summary>
+/// match in 2K23 (LOCAL MATCH on the TOPGOLF tab) and the TOPGOLF tile in 2K25, whose NEW MATCH is the local one.
+/// A tile the game does not have is left out. A tile the game locks while offline is unlocked when a mod places it.</summary>
 public enum GameTile { QuickPlay, Training, NewCourse, UnpublishedCourses, Career, MyPlayer, Topgolf, Settings, Exit }
 
 /// <summary>A tile on a main-menu tab: your own (label and action), or one of the game's via <see cref="Game"/>.</summary>
@@ -464,6 +465,13 @@ public unsafe interface IGameRuntime
 
     /// <summary>Keeps an object alive for the rest of the session even if the game drops its own references to it.</summary>
     void Pin(IntPtr obj);
+
+    /// <summary>Keeps an object alive until <see cref="Release"/> is called with the handle this returns. Use it
+    /// instead of <see cref="Pin"/> for anything a mod needs only for a while.</summary>
+    IntPtr Hold(IntPtr obj);
+
+    /// <summary>Ends a <see cref="Hold"/>.</summary>
+    void Release(IntPtr handle);
 
     /// <summary>The System.Type object of a class, for game functions that take a type.</summary>
     IntPtr GetTypeObject(IntPtr klass);

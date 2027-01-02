@@ -4,6 +4,7 @@
   "author": "OpenFairway",
   "openfairway": "0.7.1",
   "games": ["pga2k25", "pga2k23", "pga2k21"],
-  "description": "Work shifts on foot around the course with your golfer, build a bag of original clubs, train, hire a team and rise from club amateur to World Tour. Play tournament finals on courses in your game.",
+  "default": "off",
+  "description": "A custom offline career. Work shifts on foot around the course with your golfer, build a bag of original clubs, train, hire a team and rise from club amateur to World Tour. Play tournament finals on courses in your game.",
   "icon": "HUD_TrophyCount_Icon"
 }

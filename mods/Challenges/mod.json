@@ -1,0 +1,9 @@
+{
+  "name": "Challenges",
+  "version": "0.1.0",
+  "author": "OpenFairway",
+  "openfairway": "0.12.0",
+  "games": ["pga2k25"],
+  "description": "Play the game's own challenges offline: pick one by course, play it, and keep the stars you earn on this PC. The game's online challenge maps and their VC rewards are not part of it.",
+  "icon": "HUD_TrophyCount_Icon"
+}

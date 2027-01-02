@@ -112,15 +112,18 @@ namespace OpenFairway.Launcher
             var installed = new List<string> { edition.LoaderName, "doorstop_config.ini", @"OpenFairway\core", @"OpenFairway\dotnet", @"OpenFairway\appid.txt" };
             installed.AddRange(LauncherFiles.Select(f => @"OpenFairway\" + f));
 
+            var copiedMods = new List<(string Folder, string Source)>();
             foreach (var (folder, source) in BundledMods())
             {
                 if (!GameEditions.ModRunsIn(GameEditions.ModGames(source, ModGames(source)), edition)) continue;
+                copiedMods.Add((folder, source));
                 // A mod's data folder holds what it saved in this game; the other game starts its own. Of a mod made
                 // for several games, only that game's own folder is copied, with the shared files.
                 var copied = Path.Combine(home, "mods", folder);
                 CopyFolder(source, copied, skip: name => name.Equals("data", StringComparison.OrdinalIgnoreCase) || GameEditions.IsOtherGamesFolder(name, edition));
                 installed.AddRange(ModFiles(copied, folder, edition));
             }
+            ApplyModDefaults(home, copiedMods);
             if (Directory.Exists(BundledModsDir))
             {
                 CopyFolder(BundledModsDir, Path.Combine(home, "bundled", "mods"));
@@ -133,6 +136,49 @@ namespace OpenFairway.Launcher
             // The loader goes in last, once everything it starts is in place.
             File.Copy(LoaderDll, Path.Combine(gameDir, edition.LoaderName), true);
             return new Install(home);
+        }
+
+        /// <summary>
+        /// Switches the optional bundled mods (mod.json: "default": "off") off the first time a game gets them, as the
+        /// installer does. Each mod is decided once and noted in mod-defaults.txt, so one the player switches on later
+        /// stays on. A mod that already holds something the player made there (more than its settings) is left on.
+        /// </summary>
+        private static void ApplyModDefaults(string home, IEnumerable<(string Folder, string Source)> mods)
+        {
+            var decidedFile = Path.Combine(home, "mod-defaults.txt");
+            var disabledFile = Path.Combine(home, "disabled-mods.txt");
+            var decided = ReadNames(decidedFile);
+            var disabled = ReadNames(disabledFile);
+            var switchedOff = false;
+            foreach (var (folder, source) in mods)
+            {
+                if (decided.Contains(folder, StringComparer.OrdinalIgnoreCase)) continue;
+                decided.Add(folder);
+                if (!DefaultOff(source) || disabled.Contains(folder, StringComparer.OrdinalIgnoreCase)) continue;
+                var data = Path.Combine(home, "mods", folder, "data");
+                var inUse = System.IO.Directory.Exists(data) && System.IO.Directory
+                    .GetFiles(data, "*", SearchOption.AllDirectories)
+                    .Any(f => !Path.GetFileName(f).Equals("settings.json", StringComparison.OrdinalIgnoreCase));
+                if (inUse) continue;
+                disabled.Add(folder);
+                switchedOff = true;
+            }
+            if (switchedOff) File.WriteAllLines(disabledFile, disabled.ToArray(), Encoding.ASCII);
+            File.WriteAllLines(decidedFile, decided.ToArray(), Encoding.ASCII);
+        }
+
+        private static List<string> ReadNames(string file) =>
+            File.Exists(file) ? File.ReadAllLines(file).Select(l => l.Trim()).Where(l => l.Length > 0).ToList() : new List<string>();
+
+        private static bool DefaultOff(string modDir)
+        {
+            try
+            {
+                var manifest = Path.Combine(modDir, "mod.json");
+                return File.Exists(manifest) && Json.Parse(File.ReadAllText(manifest)) is Dictionary<string, object> json &&
+                       Json.Str(json, "default").Equals("off", StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception) { return false; }
         }
 
         private static readonly string[] LauncherFiles = { "OpenFairway.exe", "OpenFairway.exe.config" };

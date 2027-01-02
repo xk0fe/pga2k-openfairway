@@ -45,7 +45,7 @@ internal sealed class GameProfile
                 [GameTile.NewCourse] = "NewCourse_Upper",
                 [GameTile.UnpublishedCourses] = "UnpublishedCourses",
                 [GameTile.Career] = "CareerHome",
-                [GameTile.Topgolf] = "TopgolfLocalMatch_Upper",
+                [GameTile.Topgolf] = "Topgolf_Upper",
             },
             TextTileName = 13,   // Localized.MainMenuPlayNow.QuickPlay_Upper
             CareerTileName = 14, // Localized.MainMenuPlayNow.CareerHome

@@ -1065,7 +1065,7 @@ internal sealed unsafe class UiToolkit
     public IntPtr SetFillMethod, SetFillOrigin, SetFillClockwise, SetFillAmount, ShadowEffectType, SetEffectColor, SetEffectDistance;
     private IntPtr _spriteCreate, _glowTexture;
     private readonly Dictionary<int, IntPtr> _rings = new();
-    private IntPtr _setRenderMode, _setSortingOrder, _dontDestroyOnLoad, _screenWidth, _screenHeight, _setBlockAllInput;
+    private IntPtr _setRenderMode, _setSortingOrder, _dontDestroyOnLoad, _screenWidth, _screenHeight, _setBlockAllInput, _getBlockAllInput;
     private IntPtr _texture2DClass, _loadImage, _getFont, _mvcTextClass, _objectGetName, _spriteClass, _findAll, _spriteGetBorder;
     private IntPtr _canvasClass, _isRootCanvas, _behaviourGetEnabled, _behaviourSetEnabled, _textureGetWidth, _textureGetHeight, _setWrapMode;
 
@@ -1077,6 +1077,8 @@ internal sealed unsafe class UiToolkit
         _rt = runtime;
         mainThread.Update += () =>
         {
+            KeepGameInputBlocked();
+            FinishUnblocking();
             for (var i = _open.Count - 1; i >= 0; i--)
             {
                 if (i >= _open.Count) continue;
@@ -1085,7 +1087,7 @@ internal sealed unsafe class UiToolkit
                 catch (Exception e) { Log.Error("Custom screen failed and was closed: " + e); try { screen.Close(); } catch (Exception) { } }
             }
         };
-        mainThread.Quitting += () => { _open.Clear(); BlockGameInput(false); };
+        mainThread.Quitting += () => { _open.Clear(); BlockGameInput(false); FinishUnblocking(now: true); };
     }
 
     /// <summary>Test hook: closes every open custom screen.</summary>
@@ -1097,6 +1099,9 @@ internal sealed unsafe class UiToolkit
     }
 
     internal static UiToolkit? Instance;
+
+    /// <summary>True while a custom screen that takes the game's place is open.</summary>
+    internal bool Blocking => _open.Exists(s => !s.IsOverlay);
 
     public void Register(UiScreen screen) => _open.Add(screen);
     public void Unregister(UiScreen screen) => _open.Remove(screen);
@@ -1175,6 +1180,7 @@ internal sealed unsafe class UiToolkit
         _screenWidth = _rt.FindMethod(screen, "get_width", 0);
         _screenHeight = _rt.FindMethod(screen, "get_height", 0);
         _setBlockAllInput = input == IntPtr.Zero ? IntPtr.Zero : _rt.FindMethod(input, "set_blockAllInput", 1);
+        _getBlockAllInput = input == IntPtr.Zero ? IntPtr.Zero : _rt.FindMethod(input, "get_blockAllInput", 0);
         _loadImage = _rt.FindMethod(_rt.FindClass("UnityEngine.ImageConversionModule", unity, "ImageConversion"), "LoadImage(UnityEngine.Texture2D,System.Byte[])");
         if (new[] { GoGetTransform, AddComponent, SetLayer, ComponentGetGameObject, SetParent, SetLocalScale, Destroy, _findAll, SetAnchorMin, SetAnchorMax, SetPivot,
                     SetAnchoredPosition, SetSizeDelta, SetGraphicColor, SetRaycastTarget, SetFont, _getFont, SetFontSize, SetAlignment,
@@ -1447,10 +1453,60 @@ internal sealed unsafe class UiToolkit
     public void BlockGameInput(bool block)
     {
         if (_setBlockAllInput == IntPtr.Zero) return;
-        if (!block && _open.Exists(s => !s.IsOverlay)) return; // another custom screen is still open
+        if (block)
+        {
+            _unblocking = false;
+            SetGameInputBlock(true);
+            return;
+        }
+        if (_open.Exists(s => !s.IsOverlay)) return; // another custom screen is still open
+        // Not at once: the key or button that closed the screen is still held, and the game took it for a press
+        // of its own. Esc on a list closed the list and brought up the game's EXIT GAME question with it.
+        _unblocking = true;
+        _unblockWaited = _unblockQuiet = 0;
+    }
+
+    private bool _unblocking;
+    private int _unblockWaited, _unblockQuiet;
+    private const int UnblockQuietFrames = 3, UnblockLimitFrames = 120;
+
+    private void SetGameInputBlock(bool block)
+    {
         byte value = block ? (byte)1 : (byte)0;
         try { _rt.Invoke(_setBlockAllInput, IntPtr.Zero, (IntPtr)(&value)); }
         catch (Exception e) { Log.Warn("Could not change the game's input block: " + e.Message); }
+    }
+
+    /// <summary>Gives the game its input back once the keys and buttons a screen was closed with are let go.</summary>
+    private void FinishUnblocking(bool now = false)
+    {
+        if (!_unblocking) return;
+        if (!now)
+        {
+            var held = KeyDown(0x1B) || KeyDown(0x0D) || KeyDown(0x20) || KeyDown(0x01) || (Gamepad() & 0x3000) != 0;
+            _unblockQuiet = held && ++_unblockWaited < UnblockLimitFrames ? 0 : _unblockQuiet + 1;
+            if (_unblockQuiet < UnblockQuietFrames) return;
+        }
+        _unblocking = false;
+        SetGameInputBlock(false);
+    }
+
+    /// <summary>
+    /// The game uses the same switch for itself and turns it off when a load or a screen change of its own ends.
+    /// That can be after a custom screen has opened (the list a mod brings back right after a round, for one), and
+    /// the game would then act on the keys meant for the screen. So the switch is put back for as long as a screen
+    /// is in front, and until the game gets its input back after one.
+    /// </summary>
+    private void KeepGameInputBlocked()
+    {
+        if (_setBlockAllInput == IntPtr.Zero || _getBlockAllInput == IntPtr.Zero) return;
+        if (!_unblocking && !_open.Exists(s => !s.IsOverlay)) return;
+        try
+        {
+            var blocked = _rt.Invoke(_getBlockAllInput, IntPtr.Zero);
+            if (blocked != IntPtr.Zero && *(byte*)(blocked + 16) == 0) SetGameInputBlock(true);
+        }
+        catch (Exception) { /* the next frame tries again */ }
     }
 
     // ---- window input (independent of the game's input system, which is blocked while a screen is open) ----

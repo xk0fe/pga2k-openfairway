@@ -100,6 +100,37 @@ function Copy-ModForGame([string]$modDir, [string]$destination, $game) {
         ForEach-Object { Copy-Item $_.FullName $destination -Recurse -Force }
 }
 
+<# An optional mod: its mod.json says "default": "off", so it starts switched off. #>
+function Test-ModDefaultOff([string]$modDir) {
+    $manifest = Join-Path $modDir 'mod.json'
+    if (-not (Test-Path $manifest)) { return $false }
+    try { return "$((Get-Content $manifest -Raw | ConvertFrom-Json).default)" -eq 'off' } catch { return $false }
+}
+
+<# Switches the optional bundled mods off the first time this game gets them. Each mod is decided once and noted in
+   mod-defaults.txt, so a mod the player switches on later stays on through every update. A mod that already holds
+   something the player made (a career, not just settings) is left on. #>
+function Set-ModDefaults([string]$homeDir, $bundledMods) {
+    $modsDir = Join-Path $homeDir 'mods'
+    $decidedFile = Join-Path $homeDir 'mod-defaults.txt'
+    $disabledFile = Join-Path $homeDir 'disabled-mods.txt'
+    $decided = @(if (Test-Path $decidedFile) { Get-Content $decidedFile | ForEach-Object { $_.Trim() } | Where-Object { $_ } })
+    $disabled = @(if (Test-Path $disabledFile) { Get-Content $disabledFile | ForEach-Object { $_.Trim() } | Where-Object { $_ } })
+    $switchedOff = $false
+    foreach ($mod in $bundledMods) {
+        if ($decided -contains $mod.Name) { continue }
+        $decided += $mod.Name
+        if (-not (Test-ModDefaultOff $mod.FullName) -or $disabled -contains $mod.Name) { continue }
+        $data = Join-Path $modsDir "$($mod.Name)\data"
+        $inUse = (Test-Path $data) -and @(Get-ChildItem $data -Recurse -File | Where-Object { $_.Name -ne 'settings.json' }).Count -gt 0
+        if ($inUse) { continue }
+        $disabled += $mod.Name
+        $switchedOff = $true
+    }
+    if ($switchedOff) { $disabled | Set-Content $disabledFile -Encoding ascii }
+    $decided | Set-Content $decidedFile -Encoding ascii
+}
+
 <# What the uninstaller removes of a mod (its saved data stays): its DLL and the game's and shared folders. #>
 function Get-ModFiles([string]$modDir, [string]$name, $game) {
     $own = Join-Path $modDir "$($game.id)\$name.dll"
@@ -132,6 +163,7 @@ function Install-Into($target) {
     New-Item -ItemType Directory -Force $modsDir | Out-Null
     $bundledMods = @(Get-ChildItem (Join-Path $payload 'mods') -Directory -ErrorAction SilentlyContinue | Where-Object { Test-ModForGame $_.FullName $target.Game })
     foreach ($mod in $bundledMods) { Copy-ModForGame $mod.FullName (Join-Path $modsDir $mod.Name) $target.Game }
+    Set-ModDefaults $homeDir $bundledMods
     # A copy of every bundled mod, so the launcher can set OpenFairway up in another game later with its own mods.
     $bundled = Join-Path $homeDir 'bundled\mods'
     if (Test-Path $bundled) { Remove-Item $bundled -Recurse -Force }

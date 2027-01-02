@@ -28,6 +28,7 @@ public sealed class OfflineProgression : IFairwayMod
     private string? _pendingNotice;
     private bool _primed;
     private bool Standalone => _ctx.Game.Id is "pga2k21" or "pga2k23";
+    private bool ClimbRunning => _ctx.Mods.Installed.Any(m => m.Running && m.Folder.Equals("TheClimb", StringComparison.OrdinalIgnoreCase));
     private string ProgressFile => Path.Combine(_ctx.DataDirectory, "progress.json");
     private LocalProgress _local = new();
 
@@ -136,7 +137,13 @@ public sealed class OfflineProgression : IFairwayMod
                 var gear = (int)Math.Round(card.HolesPlayed * EquipmentXpPerHole * _settings.Rate);
                 var player = _settings.GolferXp ? (int)Math.Round(card.HolesPlayed * GolferXpPerHole * _settings.Rate) : 0;
                 if (Award(player, gear, card.Id))
-                    _pendingNotice = $"Local golfer +{player} XP and equipment +{gear} XP. Check The Climb's Pro Shop for new clubs.";
+                {
+                    // This experience is what The Climb's gear is earned with. While that mod is off it is still
+                    // counted, and there is nothing to tell the player about.
+                    if (ClimbRunning)
+                        _pendingNotice = $"Local golfer +{player} XP and equipment +{gear} XP. Check The Climb's Pro Shop for new clubs.";
+                    else _ctx.Log.Info($"Round of {card.HolesPlayed} hole(s): local golfer +{player} XP, equipment +{gear} XP (kept for The Climb).");
+                }
                 else if (!_local.Rounds.Contains(card.Id)) _known.Remove(card.Id);
                 continue;
             }
@@ -156,11 +163,11 @@ public sealed class OfflineProgression : IFairwayMod
             _ctx.Log.Warn("Round finished, but Offline Career is off, so there is no local golfer to reward.");
             return;
         }
-        _ctx.Log.Info($"Round of {card.HolesPlayed} holes: equipment +{equipment} XP, golfer +{golfer} XP.");
+        _ctx.Log.Info($"Round of {card.HolesPlayed} hole(s): equipment +{equipment} XP, golfer +{golfer} XP.");
         var parts = new List<string>();
         if (bag) parts.Add($"your clubs and ball +{equipment:N0} XP");
         if (player) parts.Add($"your golfer +{golfer:N0} XP");
-        _pendingNotice = $"{card.HolesPlayed} holes played offline: {string.Join(", ", parts)}. Club levels unlock upgrades in MyPLAYER > GOLF BAG.";
+        _pendingNotice = $"{(card.HolesPlayed == 1 ? "1 hole" : card.HolesPlayed + " holes")} played offline: {string.Join(", ", parts)}. Club levels unlock upgrades in MyPLAYER > GOLF BAG.";
     }
 }
 

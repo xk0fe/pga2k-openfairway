@@ -41,8 +41,6 @@ only GitHub and sends nothing about you. You can switch the update check off in 
 | **MyPLAYER.** Create and edit your golfer. | **Progression.** Rounds earn golfer, club and ball XP. |
 | ![MyCAREER](docs/images/mycareer.jpg) | ![Gameplay](docs/images/gameplay.jpg) |
 | **MyCAREER.** The game's own career with a local save. | **Every course.** Local rounds on all the courses in your game. |
-| ![The Climb](docs/images/the-climb.jpg) | ![Leaderboard](docs/images/leaderboard.jpg) |
-| **The Climb.** A story career, from club amateur to the World Tour. | **Tournament finals.** Events are simulated and you play the last round. |
 
 The pictures are from PGA TOUR 2K25.
 
@@ -55,94 +53,29 @@ The pictures are from PGA TOUR 2K25.
 | MyPLAYER and MyCAREER | Yes | Yes | Yes |
 | Local rounds, training, course designer | Yes | Yes | Yes |
 | Offline progression | MyPLAYER and equipment | Local XP | Local XP |
-| The Climb | Yes | Yes, in CASUAL | Yes, in PGA TOUR |
-| Immersive Mode | Yes | Yes | Yes |
-| Topgolf | Not yet | Yes | Not in this game |
-
-## The Climb
-
-The Climb is a new career that comes with OpenFairway. You start as a club amateur with a day job and work your way
-up six tiers to the World Tour. You train, hire a team, sign sponsors and play tournament finals on the courses in
-your game.
-
-<p align="center"><img src="docs/images/jobs.jpg" alt="Coaching a junior clinic on foot" width="760"></p>
-
-### Jobs
-
-Jobs are played on foot. Choose **Work a Shift → Play Shift** and start a solo round on the selected course. On the
-first tee you walk your own golfer around the hole and talk to the people working and playing there. Each of them is a
-made-up character from the game's own character creator, so nobody looks like your golfer.
-
-Standing, walking and running are real animation clips played on your golfer, with each foot held on the ground
-while it carries weight. The golfer steps round to turn on the spot, leans into bends at a run and puts
-the club away while on foot.
-
-| Job | What you do |
-|---|---|
-| Range technician | Collect the stray range balls for the head professional. Members may ask you for yardages. |
-| Pro shop club tester | Ask three members what is wrong with their game, choose a demo club for each and deliver it. |
-| Short game coach | Watch three juniors swing and tell each one what to fix. |
-
-| Action | Keyboard | Controller |
-|---|---|---|
-| Walk | WASD | Left stick |
-| Run | Hold Shift | Hold right trigger, or click the left stick |
-| Look | Arrow keys | Right stick |
-| Talk | E | A |
-| Answer | 1 to 4, or click | D-pad, then A |
-| Leave | Esc | B |
-
-Right answers earn tips on top of the wage. When the job is done you are paid, one day is spent, and you are back at
-your ball to play on or exit the round. Leaving early costs nothing.
-
-**Quick Shift** pays the wage without playing. If a course cannot be walked, the shift becomes a short golf task
-instead. You change jobs in **Team & Sponsors** as your reputation grows.
-
-### Gear
-
-The **Pro Shop** sells original Kestrel Works, Copperline and Northstar Pro equipment. Better gear raises your
-rating in simulated events. In 2K21 and 2K23 each tier is also free to claim at 1,200, 4,800 and 12,000 equipment XP.
-**Test Your Bag** is a four-shot target game for trying it out. Rounds you play yourself use the game's own bag.
-
-## Immersive Mode
-
-After a shot you go to your ball yourself. The screen fades, your golfer is back where they hit from, and a golf cart
-is parked beside them. Walk, run, or drive there. When you arrive the game takes over again for the next shot.
-After you hole out, the same takes you from the green to the next tee.
-
-<p align="center"><img src="docs/images/immersive.jpg" alt="Driving the golf cart to the ball" width="760"></p>
-
-The cart is the one from the game's own course props. It rides on springs: it squats when you set off, dives when
-you brake, leans in bends and rocks over rough ground, and it is slower in the rough and in sand. Your golfer walks
-round to the driver's side, steps in and sits down, steers with both hands on the wheel, and steps out again.
-
-| Action | Keyboard | Controller |
-|---|---|---|
-| Walk, or drive and steer | WASD | Left stick |
-| Run | Hold Shift | Hold right trigger |
-| Look | Arrow keys | Right stick |
-| Get in or out of the cart | E | A |
-| Skip to the ball | Esc | B |
-
-Water stops you: go round it, or skip. Shots that end closer than 8 metres are not walked. Online rounds are left
-alone. In `mods\ImmersiveMode\data\settings.json` you can go on foot only (`"Cart": false`), change the 8 metres
-(`"MinDistance"`), leave out the trip to the next tee (`"BetweenHoles": false`) or switch the mod off.
-
-The cart is one solid model in the game, so its wheels and steering wheel do not turn, and it makes no sound.
-Walls, grandstands and water stop it; spectators and bushes do not.
+| Topgolf | Yes, local matches | Yes, local matches | Not in this game |
+| Challenges | Yes | Not in this game | Not in this game |
 
 ## Mods
 
-| Mod | What it does |
-|---|---|
-| Offline Main Menu | The offline menu and the in-game mod manager (F8). |
-| Skip Intro Videos | Gets you to the title screen in seconds. |
-| Offline Career | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer. In 2K21 it also keeps your season points and player level. |
-| Offline Progression | Rounds earn XP at 3x pace. Change it in `mods\OfflineProgression\data\settings.json`. |
-| The Climb | The story career described above. |
-| Immersive Mode | Walk or drive a golf cart to your ball after each shot. |
+OpenFairway is a set of mods, and these come with it:
 
-Switch mods on and off in the launcher or with F8 in the game. To install a mod, drop its `.zip` on the launcher.
+| Mod | After installing | What it does |
+|---|---|---|
+| Offline Main Menu | On | The offline menu and the in-game mod manager (F8). |
+| Skip Intro Videos | On | Gets you to the title screen in seconds. |
+| Offline Career | On | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer. |
+| Offline Progression | On | Rounds earn XP at 3x pace. |
+| Challenges | On | The game's challenges, offline. PGA TOUR 2K25 only. |
+| The Climb | Off | A custom offline career, from club amateur to the World Tour. |
+| Immersive Mode | Off | Walk or drive a golf cart to your ball after each shot. |
+
+**[The included mods in detail](docs/mods.md)** says what each one does, which games and which kinds of play it
+works in, and what its settings are.
+
+Switch mods on and off in the launcher or with F8 in the game; a change takes effect the next time the game starts.
+The two that are off are optional extras. The installer decides on or off only once for each mod: what you choose
+afterwards is kept through every update. To install a mod, drop its `.zip` on the launcher.
 
 ## Writing mods
 

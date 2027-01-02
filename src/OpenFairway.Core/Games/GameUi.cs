@@ -27,13 +27,14 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     private readonly MenuLayout _layout;
     private bool Carousel => _layout.Style == MenuStyle.Carousel;
     private string LocalizedField => Carousel ? "_val" : "localized";
+    private const string CardDescriptionKey = "MVC.Bindings+Value";
 
     // Rules registered by mods.
     private MenuTab[]? _tabs;
     private readonly Dictionary<MenuTab, MenuTile[]> _tiles = new();
     private bool _removeGoOnline;
     private MenuBanner? _banner;
-    private IntPtr _bannerTexture, _bannerAction, _bannerLogo;
+    private IntPtr _bannerTexture, _bannerImage, _bannerAction, _bannerLogo;
     private bool _bannerTextureFailed, _bannerLogoFailed;
     private float _bannerLogoAspect = 10f;
     private readonly List<(string Pattern, string Replacement)> _textRules = new();
@@ -67,9 +68,11 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         public IntPtr Controller;
         public IntPtr[] Tabs = [];     // the game's four tab models, in MenuTab order
         public IntPtr[] Panels = [];   // the matching panel objects
+        public IntPtr Screen;          // the menu's screen
+        public IntPtr[][] GameTiles = []; // each tab's own tiles, as the game built them
         public readonly Dictionary<(MenuTab, int), IntPtr> Built = new();
         public int RefreshStage;       // 1 = tiles changed, 2 = switched away, 0 = settled
-        public bool Refreshed;
+        public int Refreshes;          // view refreshes since the menu was last brought up
         public int RefreshReturnTo;
     }
 
@@ -230,10 +233,12 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
     {
         foreach (var (key, entry) in _rt.ReadStringDictionary(Field(model, "looseData")))
         {
-            var text = key == NameKey ? label : key == DescriptionKey ? description : null;
+            // 2K21's cards keep the line under their name as the tile's "value".
+            var isDescription = key == DescriptionKey || (Carousel && key == CardDescriptionKey);
+            var text = key == NameKey ? label : isDescription ? description : null;
             if (text == null || entry == IntPtr.Zero) continue;
             var source = Field(entry, "data");
-            if (source == IntPtr.Zero) continue;
+            if (source == IntPtr.Zero || !HasField(source, LocalizedField) || !HasField(source, "inspectorText")) continue;
             var value = _rt.NewString(text);
             _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), LocalizedField), value);
             _rt.WriteReference(source, source + (nint)_rt.FieldOffset(_rt.GetClass(source), "inspectorText"), value);
@@ -424,7 +429,12 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             _rt.GetField<byte>(screen, _rt.GetClass(screen), "<isShown>k__BackingField") != 0 &&
             (!Live(ref _popupContainer, _popupContainerClass) || Field(_popupContainer, "topPopup") == IntPtr.Zero))
             IdleScreen = screenName;
-        if (screenName != "MainMenu") return;
+        if (screenName != "MainMenu")
+        {
+            if (Carousel) HandBackTiles();
+            if (_menu != null) _menu.Refreshes = 0;
+            return;
+        }
         if (_rt.GetField<byte>(screen, _rt.GetClass(screen), "<isBuilt>k__BackingField") == 0) return;
         MainMenuReady = _menu != null && _rt.GetField<byte>(screen, _rt.GetClass(screen), "<isShown>k__BackingField") != 0 &&
                         (!Live(ref _popupContainer, _popupContainerClass) || Field(_popupContainer, "topPopup") == IntPtr.Zero);
@@ -440,33 +450,52 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             // A freshly built menu: remember the game's own tabs, panels and tiles before changing anything.
             var panels = _rt.ReadArray(Field(controller, "allPanels"));
             if (currentTabs.Length != _layout.TabCount || panels.Length != _layout.TabCount) return;
-            _menu = new MenuState { Controller = controller, Tabs = currentTabs, Panels = panels };
+            _menu = new MenuState { Controller = controller, Tabs = currentTabs, Panels = panels, Screen = screen };
+            if (Carousel)
+            {
+                _menu.GameTiles = currentTabs.Select(Models).ToArray();
+                _rt.Pin(screen);
+                foreach (var tiles in _menu.GameTiles) _rt.Pin(_rt.NewArray(_modelClass, tiles));
+            }
+            // A tab taken off the menu is no longer referenced by the game, and its tiles are still looked through
+            // for the ones mods reuse. Held here, the game's memory manager cannot free it under us: without this
+            // a freed tab was read as tiles, which switched the custom menu off for the rest of the session.
+            _rt.Pin(_rt.NewArray(_modelClass, currentTabs));
+            _rt.Pin(_rt.NewArray(_panelClass, panels));
         }
 
+        // Every tab's tiles are looked up before any tab is changed: one of the game's own tiles is found in the tab
+        // it is in right now, and changing that tab first would lose it for the tab it is wanted in.
+        var layouts = new List<(MenuTab Tab, IntPtr TabModel, List<IntPtr> Wanted)>();
         foreach (var (tab, tiles) in _tiles)
         {
             if (!_layout.Tabs.TryGetValue(tab, out var tabIndex)) continue;
-            var tabModel = _menu.Tabs[tabIndex];
             var wanted = new List<IntPtr>();
             for (var i = 0; i < tiles.Length; i++)
             {
                 var model = ModelFor(tab, i, tiles[i]);
                 if (model == IntPtr.Zero) continue;
                 wanted.Add(model);
+                // The game greys some of its tiles out while it is offline. A mod that puts one on the menu has
+                // said it works offline, so it is shown as usable.
+                // The game puts the lock back whenever it brings the menu up again, on tiles it has built anew, so
+                // the view is refreshed each time.
+                if (tiles[i].Existing != null && ClearOfflineLock(model)) AskForRefresh();
                 if (tiles[i].Label is not { } label) continue;
                 _labelOverrides[model] = label;
                 // A row shows its model's own name, so a game row given a new name is renamed in its model.
                 if (_layout.Style == MenuStyle.Rows && tiles[i].Existing != null && NameText(model) != label) Relabel(model, label, tiles[i].Description);
             }
-            if (!Models(tabModel).SequenceEqual(wanted))
-            {
-                Step("setting tiles of " + tab);
-                if (++_tileResets <= 20) Log.Detail($"[ui] tiles of {tab} re-applied (#{_tileResets})");
-                // One view refresh per freshly built menu is enough; never restart it while it is in progress.
-                if (_layout.Style == MenuStyle.Tiles && !_menu.Refreshed && _menu.RefreshStage == 0) _menu.RefreshStage = 1;
-                _rt.Invoke(_setArrayData, tabModel, _rt.NewArray(_modelClass, wanted.ToArray()));
-                Step("tiles set for " + tab);
-            }
+            layouts.Add((tab, _menu.Tabs[tabIndex], wanted));
+        }
+        foreach (var (tab, tabModel, wanted) in layouts)
+        {
+            if (Models(tabModel).SequenceEqual(wanted)) continue;
+            Step("setting tiles of " + tab);
+            if (++_tileResets <= 20) Log.Detail($"[ui] tiles of {tab} re-applied (#{_tileResets})");
+            AskForRefresh();
+            _rt.Invoke(_setArrayData, tabModel, _rt.NewArray(_modelClass, wanted.ToArray()));
+            Step("tiles set for " + tab);
         }
         if (_removeGoOnline && _layout.GoOnlineRows.Length > 0) RemoveGoOnlineRows();
 
@@ -493,6 +522,43 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         else if (_layout.Style == MenuStyle.Rows) ApplyRowView(screenRoot, panelsModel, currentTabs);
     }
 
+    private const int MaxRefreshes = 3;
+
+    /// <summary>
+    /// Asks for the view of a tile menu to be built again for tiles that changed (see ApplyTileView). Coming back
+    /// from a lobby the game makes its own tiles anew in the menu it already has, and a slot kept the dimmed,
+    /// dead look of the tile the game had in it: QUICK PLAY did nothing after a visit to Topgolf. A refresh in
+    /// progress is never restarted, and no more than a few are done each time the menu comes up, so a tile the
+    /// game keeps changing cannot leave the tabs switching for good.
+    /// </summary>
+    private void AskForRefresh()
+    {
+        if (_layout.Style == MenuStyle.Tiles && _menu!.RefreshStage == 0 && _menu.Refreshes < MaxRefreshes) _menu.RefreshStage = 1;
+    }
+
+    /// <summary>
+    /// 2K21 takes the menu's view down while another screen is up and builds it again on the way back, choosing
+    /// each tile's look from the tiles in place at that moment. A tile it did not make gets a thin row there, so a
+    /// mod's card came back as one. While the view is down the tabs get the game's own tiles back; the mods' tiles
+    /// go in again once the view is up, which is the order of the first time.
+    /// </summary>
+    private void HandBackTiles()
+    {
+        if (_menu == null || _menu.GameTiles.Length != _menu.Tabs.Length || _menu.Screen == IntPtr.Zero) return;
+        if (_rt.GetField<byte>(_menu.Screen, _rt.GetClass(_menu.Screen), "<isBuilt>k__BackingField") != 0) return;
+        foreach (var tab in _tiles.Keys)
+        {
+            if (!_layout.Tabs.TryGetValue(tab, out var index)) continue;
+            if (Models(_menu.Tabs[index]).SequenceEqual(_menu.GameTiles[index])) continue;
+            Step("handing back tiles of " + tab);
+            // Written straight into the tab, with nothing told about it: there is no view to update, and telling
+            // the game started work for one that held up the next screen.
+            var tabModel = _menu.Tabs[index];
+            _rt.WriteReference(tabModel, tabModel + (nint)_rt.FieldOffset(_rt.GetClass(tabModel), "_models"),
+                _rt.NewArray(_modelClass, _menu.GameTiles[index]));
+        }
+    }
+
     /// <summary>The API's tab for one of the game's own tab models, or null for a tab the API does not name.</summary>
     private MenuTab? TabOf(IntPtr tabModel)
     {
@@ -514,6 +580,26 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
             Step("removing go-online rows");
             _rt.Invoke(_setArrayData, tabModel, _rt.NewArray(_modelClass, kept));
         }
+    }
+
+    private const string StateOverrideKey = "MVC.Bindings+ButtonStateOverride";
+
+    /// <summary>Takes the "disabled" state the game forces on a tile while offline off that tile's model. True if the
+    /// tile was locked.</summary>
+    private bool ClearOfflineLock(IntPtr model)
+    {
+        var cleared = false;
+        if (!HasField(model, "looseData")) return false;
+        foreach (var (key, entry) in _rt.ReadStringDictionary(Field(model, "looseData")))
+        {
+            if (key != StateOverrideKey || entry == IntPtr.Zero || !HasField(entry, "data")) continue;
+            // A boxed MVC.Interactive.State; 0 is Disabled. No override at all leaves the tile to its own states.
+            var state = Field(entry, "data");
+            if (state == IntPtr.Zero || *(int*)(state + 16) != 0) continue;
+            _rt.WriteReference(entry, entry + (nint)_rt.FieldOffset(_rt.GetClass(entry), "data"), IntPtr.Zero);
+            cleared = true;
+        }
+        return cleared;
     }
 
     private IntPtr ModelFor(MenuTab tab, int index, MenuTile tile)
@@ -554,8 +640,20 @@ internal sealed unsafe partial class GameUi : IGameUi, IMainMenu
         var builderTab = _menu!.Tabs[_layout.BuilderPanel];
         foreach (var tab in _menu.Tabs.Where(t => t == builderTab).Concat(_menu.Tabs.Where(t => t != builderTab)))
             foreach (var tile in Models(tab))
-                if (tile != IntPtr.Zero && InspectorName(tile) == inspectorName) return tile;
+                if (tile != IntPtr.Zero && IsTile(tile) && InspectorName(tile) == inspectorName) return tile;
         return IntPtr.Zero;
+    }
+
+    private readonly Dictionary<IntPtr, bool> _tileClasses = new();
+
+    /// <summary>Whether an entry of a tab is a tile model. Anything else is passed over instead of read as one.</summary>
+    private bool IsTile(IntPtr obj)
+    {
+        var klass = _rt.GetClass(obj);
+        if (klass == IntPtr.Zero) return false;
+        if (!_tileClasses.TryGetValue(klass, out var isTile))
+            _tileClasses[klass] = isTile = GameRuntime.TryField(klass, "<inspectorName>k__BackingField") != IntPtr.Zero;
+        return isTile;
     }
 
     private readonly HashSet<string> _steps = new();

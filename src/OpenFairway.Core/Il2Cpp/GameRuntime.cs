@@ -228,6 +228,13 @@ internal sealed unsafe class GameRuntime : IGameRuntime
     /// <summary>Keeps an object alive for the rest of the session even if the game drops its own references to it.</summary>
     public void Pin(IntPtr obj) => Native.gchandle_new(obj, 0);
 
+    public IntPtr Hold(IntPtr obj) => obj == IntPtr.Zero ? IntPtr.Zero : Native.gchandle_hold(obj, 0);
+
+    public void Release(IntPtr handle)
+    {
+        if (handle != IntPtr.Zero) Native.gchandle_free(handle);
+    }
+
     public IntPtr GetTypeObject(IntPtr klass) => Native.type_get_object(Native.class_get_type(klass));
 
     private static void Run(IntPtr id, IntPtr argument)

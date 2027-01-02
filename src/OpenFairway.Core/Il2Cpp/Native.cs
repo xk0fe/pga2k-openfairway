@@ -67,6 +67,10 @@ internal static unsafe class Native
     public static delegate* unmanaged[Cdecl]<IntPtr, nuint, IntPtr> array_new;
     public static delegate* unmanaged[Cdecl]<IntPtr, void*, IntPtr, void> gc_wbarrier_set_field;
     public static delegate* unmanaged[Cdecl]<IntPtr, byte, uint> gchandle_new;
+    // The handle is 32 bits in older Unity versions and pointer-sized in newer ones. Taken and given back whole,
+    // it is right for both.
+    public static delegate* unmanaged[Cdecl]<IntPtr, byte, IntPtr> gchandle_hold;
+    public static delegate* unmanaged[Cdecl]<IntPtr, void> gchandle_free;
     public static delegate* unmanaged[Cdecl]<IntPtr, void*, IntPtr> value_box;
     public static delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr> method_get_object;
     public static delegate* unmanaged[Cdecl]<IntPtr, IntPtr> method_get_class;
@@ -138,6 +142,8 @@ internal static unsafe class Native
             array_new = (delegate* unmanaged[Cdecl]<IntPtr, nuint, IntPtr>)E("il2cpp_array_new");
             gc_wbarrier_set_field = (delegate* unmanaged[Cdecl]<IntPtr, void*, IntPtr, void>)E("il2cpp_gc_wbarrier_set_field");
             gchandle_new = (delegate* unmanaged[Cdecl]<IntPtr, byte, uint>)E("il2cpp_gchandle_new");
+            gchandle_hold = (delegate* unmanaged[Cdecl]<IntPtr, byte, IntPtr>)E("il2cpp_gchandle_new");
+            gchandle_free = (delegate* unmanaged[Cdecl]<IntPtr, void>)E("il2cpp_gchandle_free");
             value_box = (delegate* unmanaged[Cdecl]<IntPtr, void*, IntPtr>)E("il2cpp_value_box");
             method_get_object = (delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr>)E("il2cpp_method_get_object");
             method_get_class = (delegate* unmanaged[Cdecl]<IntPtr, IntPtr>)E("il2cpp_method_get_class");

@@ -245,6 +245,9 @@ PGA TOUR 2K25. <code>openfairway</code> is the oldest OpenFairway it works with:
 mod out and says why, and the rest still load. <code>requires</code> lists the folders of mods it needs; the launcher
 marks the mod when one of them is off or missing, and the log says so too.</p>
 {block(MOD_JSON_NEEDS, 'json', 'mod.json (optional fields)')}
+<p>A mod that comes with OpenFairway can also say <code>"default": "off"</code>. The installer then switches it off
+the first time a game gets it, and leaves the switch alone from then on. It is for mods that change how the game
+plays and that a player should choose. Mods a player installs themselves start switched on.</p>
 <p>Players can install a mod by dropping its <code>.zip</code> (or its folder) on the launcher. A zip that holds the mod's
 folder, or just its DLL and <code>mod.json</code>, both work.</p>''')
 

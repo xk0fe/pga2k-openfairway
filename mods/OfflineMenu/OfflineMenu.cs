@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using OpenFairway.API;
@@ -52,12 +54,27 @@ public sealed class OfflineMenu : IFairwayMod
             new MenuTile { Label = "OPENFAIRWAY", Description = "Manage offline mods (F8)", OnClick = () => _mods.Open() },
             MenuTile.Game(GameTile.Settings), MenuTile.Game(GameTile.Exit));
         menu.SetTiles(MenuTab.Play, MenuTile.Game(GameTile.QuickPlay));
-        menu.SetTiles(MenuTab.Compete,
-            new MenuTile { Label = "MyCAREER", Description = "Play the PGA TOUR with a local save.",
+        var compete = new List<MenuTile>
+        {
+            new() { Label = "MyCAREER", Description = "Play the PGA TOUR with a local save.",
                 OnClick = () => OpenFeature("career.open", "MyCAREER", "Offline Career") },
-            new MenuTile { Label = "THE CLIMB", Description = "From club amateur to the World Tour.",
-                OnClick = () => OpenFeature("climb.open", "THE CLIMB", "The Climb") });
+        };
+        // The second place on this tab is a thin row, where a line of description is squeezed into a corner.
+        if (Running("TheClimb")) compete.Add(ClimbTile(""));
+        menu.SetTiles(MenuTab.Compete, compete.ToArray());
     }
+
+    /// <summary>True if an optional mod is running, so the menu only offers what can be opened. Mods are switched
+    /// on and off between sessions, so this does not change while the game runs.</summary>
+    private bool Running(string folder) =>
+        _ctx.Mods.Installed.Any(m => m.Running && m.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase));
+
+    private MenuTile ClimbTile(string description) => new()
+    {
+        Label = "THE CLIMB",
+        Description = description,
+        OnClick = () => OpenFeature("climb.open", "THE CLIMB", "The Climb"),
+    };
 
     private const string Pga2K23 = "pga2k23";
 
@@ -82,28 +99,30 @@ public sealed class OfflineMenu : IFairwayMod
                 Description = "Switch mods on and off. Its key opens it anywhere in the game.",
                 OnClick = () => _mods.Open(),
             });
-        ui.MainMenu.SetTiles(MenuTab.Play,
+        var casual = new List<MenuTile>
+        {
             MenuTile.Game(GameTile.QuickPlay),
-            new MenuTile { Existing = GameTile.Topgolf, Label = "TOPGOLF", Description = "Ten shots each at Topgolf, solo or with up to three guests." },
+            new() { Existing = GameTile.Topgolf, Label = "TOPGOLF", Description = "Ten shots each at Topgolf, solo or with up to three guests." },
             MenuTile.Game(GameTile.Training),
-            new MenuTile { Label = "THE CLIMB", Description = "From club amateur to the World Tour.",
-                OnClick = () => OpenFeature("climb.open", "THE CLIMB", "The Climb") });
+        };
+        if (Running("TheClimb")) casual.Add(ClimbTile("From club amateur to the World Tour."));
+        ui.MainMenu.SetTiles(MenuTab.Play, casual.ToArray());
         ui.MainMenu.SetTiles(MenuTab.Design, MenuTile.Game(GameTile.NewCourse),
             new MenuTile { Existing = GameTile.UnpublishedCourses, Label = "MY COURSES" });
         ui.MainMenu.SetBanner(new MenuBanner { Title = "OPENFAIRWAY", LogoPath = Asset("wordmark-banner.png") });
     }
 
-    /// <summary>PGA TOUR 2K25: tiles under a banner.</summary>
+    /// <summary>PGA TOUR 2K25: tiles under a banner. HOME has the golfer, the career and the two quickest ways to
+    /// play; PLAY has what the optional mods add, next to the game's training, and is left out when none of them runs.</summary>
     private void LayOutTiles(IGameUi ui)
     {
-        ui.MainMenu.SetTabs(MenuTab.Home, MenuTab.Design);
         // HOME fills top-left, bottom-left, top-right, bottom-right.
         ui.MainMenu.SetTiles(MenuTab.Home,
             new MenuTile
             {
-                Label = "THE CLIMB",
-                Description = "Story career: from club amateur to the World Tour.",
-                OnClick = () => OpenFeature("climb.open", "THE CLIMB", "The Climb"),
+                Existing = GameTile.Topgolf,
+                Label = "TOPGOLF",
+                Description = "Ten shots each at Topgolf, solo or with guests on this PC.",
             },
             MenuTile.Game(GameTile.QuickPlay),
             new MenuTile
@@ -116,8 +135,34 @@ public sealed class OfflineMenu : IFairwayMod
                 Description = "Create and edit your golfer.",
                 OnClick = () => OpenFeature("player.open", "MyPLAYER", "Offline Career"),
             });
-        ui.MainMenu.SetTiles(MenuTab.Design, MenuTile.Game(GameTile.NewCourse),
-            new MenuTile { Existing = GameTile.UnpublishedCourses, Label = "MY COURSES" }, MenuTile.Game(GameTile.Training));
+
+        var play = new List<MenuTile>();
+        if (Running("Challenges"))
+            play.Add(new MenuTile
+            {
+                Label = "CHALLENGES",
+                Description = "The game's challenges, offline: hit the objectives, keep your stars.",
+                OnClick = () => OpenFeature("challenges.open", "CHALLENGES", "Challenges"),
+            });
+        if (Running("TheClimb")) play.Add(ClimbTile("Story career: from club amateur to the World Tour."));
+
+        var design = new List<MenuTile>
+        {
+            MenuTile.Game(GameTile.NewCourse),
+            new() { Existing = GameTile.UnpublishedCourses, Label = "MY COURSES" },
+        };
+        if (play.Count > 0)
+        {
+            play.Add(MenuTile.Game(GameTile.Training));
+            ui.MainMenu.SetTabs(MenuTab.Home, MenuTab.Play, MenuTab.Design);
+            ui.MainMenu.SetTiles(MenuTab.Play, play.ToArray());
+        }
+        else
+        {
+            design.Add(MenuTile.Game(GameTile.Training));
+            ui.MainMenu.SetTabs(MenuTab.Home, MenuTab.Design);
+        }
+        ui.MainMenu.SetTiles(MenuTab.Design, design.ToArray());
         ui.MainMenu.SetBanner(new MenuBanner
         {
             Title = "OPENFAIRWAY",

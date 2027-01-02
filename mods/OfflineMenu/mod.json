@@ -1,9 +1,9 @@
 {
   "name": "Offline Main Menu",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "author": "OpenFairway",
   "games": ["pga2k25", "pga2k23", "pga2k21"],
-  "openfairway": "0.7.0",
-  "description": "Offline menus with local play, career and training. Open the in-game mod manager with F8 or change the key in Settings.",
+  "openfairway": "0.12.0",
+  "description": "Offline menus with local play, career, Topgolf and training. Open the in-game mod manager with F8 or change the key in Settings.",
   "icon": "Icon_Settings"
 }

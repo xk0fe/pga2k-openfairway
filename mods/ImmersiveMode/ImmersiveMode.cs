@@ -36,6 +36,10 @@ public sealed class ImmersiveMode : IFairwayMod
 
     private enum Phase { Watching, Covering, Going, Leaving, Showing }
 
+    /// <summary>Parts of the names of the game's screens for play that is not a round on the course.</summary>
+    private static readonly string[] Stationed = { "Scenario", "Topgolf", "Lesson", "Practice", "Calibration", "CourseCreator", "DivotDerby" };
+    private bool _stationed;
+
     private IModContext _ctx = null!;
     private RoamEngine _e = null!;
     private Settings _settings = new();
@@ -197,6 +201,7 @@ public sealed class ImmersiveMode : IFairwayMod
             _looked = now;
             _spots.Clear();
             _waiting = false;
+            _stationed = false;
             _manager = _e.Rt.FindObjectsOfType(_e.Class("CameraManager")).FirstOrDefault(_e.Alive);
             if (_manager == IntPtr.Zero) return;
             _e.Keep(_manager);
@@ -208,6 +213,14 @@ public sealed class ImmersiveMode : IFairwayMod
         _waiting = true;
         if (!Rounds.At(_e, shotCamera, out var at) || !at.Local) return;
         if (at.Online) { _spots.Clear(); return; }
+        // Topgolf, challenges, lessons and the practice ground stand the golfer where each shot is played from.
+        // There is no way to the ball to travel there, so those are left alone for as long as they last.
+        if (!_stationed && _ctx.Ui.IdleScreen is { } screen && Stationed.Any(part => screen.Contains(part, StringComparison.OrdinalIgnoreCase)))
+        {
+            _stationed = true;
+            if (_debug) _ctx.Log.Info("Immersive: not a round on the course (" + screen + "), left alone.");
+        }
+        if (_stationed) { _spots.Clear(); return; }
         // The game is saying something: the way to the ball waits until it has been read.
         if (Busy()) return;
         if (_spots.TryGetValue(at.Player, out var last))
@@ -277,6 +290,7 @@ public sealed class ImmersiveMode : IFairwayMod
         }
         _failures = 0;
         Pilot();
+        _roundScreen = _ctx.Ui.IdleScreen;
         (_phase, _since, _last) = (Phase.Going, now, now);
         if (_debug) _ctx.Log.Info(FormattableString.Invariant($"Immersive: going {Flat(at.Position - _next.From):0} m, hole {at.Hole}, {_stroll.State()}"));
     }
@@ -307,13 +321,30 @@ public sealed class ImmersiveMode : IFairwayMod
         _dark = Math.Max(0, _dark - dt / .35f);
         stroll.Update(dt, Read());
         // Something of the game's has come up: it gets the screen, and the golfer is stood at the ball.
-        if (_ctx.MainThread.Frame % 10 == 0 && Busy()) _skip = true;
+        if (_ctx.MainThread.Frame % 10 == 0 && (Busy() || LeftTheRound())) _skip = true;
         if (stroll.Arrived || _skip)
         {
             (_phase, _since) = (Phase.Leaving, _ctx.MainThread.Time);
             _skip = false;
         }
         Redraw();
+    }
+
+    private string? _roundScreen;
+
+    /// <summary>True once the game has put another screen in front of the round: its results, a menu. The round
+    /// can end while the golfer is still on the way (a conceded match, a round given up), and what comes next
+    /// must not be left waiting behind the walk.</summary>
+    private bool LeftTheRound()
+    {
+        if (_ctx.Ui.IdleScreen is not { } screen) return false;
+        // Every kind of round is played on a screen the game calls "...Gameplay"; one that is not is measured
+        // against the screen the walk began on.
+        if (screen.Contains("Gameplay", StringComparison.OrdinalIgnoreCase)) return false;
+        if (_roundScreen == null) { _roundScreen = screen; return false; }
+        if (screen == _roundScreen) return false;
+        if (_debug) _ctx.Log.Info("Immersive: the game went from " + _roundScreen + " to " + screen + ", handing back.");
+        return true;
     }
 
     private void Leave()

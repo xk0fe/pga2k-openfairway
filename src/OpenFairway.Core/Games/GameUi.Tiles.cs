@@ -36,20 +36,26 @@ internal sealed unsafe partial class GameUi
 
         // A tab view built for the game's original tiles keeps their locked look. After changing tiles, switch to
         // another tab and straight back once, which makes the game rebuild the view for the new tiles.
-        if (_menu!.RefreshStage == 1 && currentTabs.Length > 1)
+        // Not before the game has the menu fully on screen. It builds the menu a moment before it shows it, and
+        // a tab switched in between left every tab in the first tab's layout, with dimmed tiles that did nothing:
+        // about one return to the menu in ten, until the game was restarted.
+        // Nor under a mod's own screen, which has the game's interface switched off.
+        var shown = _rt.GetField<byte>(screen, _rt.GetClass(screen), "<isShown>k__BackingField") != 0 && _toolkit?.Blocking != true;
+        if (_menu!.RefreshStage == 1 && currentTabs.Length > 1 && shown)
         {
             _menu.RefreshReturnTo = highlighted;
             var other = highlighted == 0 ? 1 : 0;
             _rt.Invoke(_setHighlightedIndex, panelsModel, (IntPtr)(&other));
             _menu.RefreshStage = 2;
+            Log.Detail($"[ui] tile view refresh {_menu.Refreshes + 1} of this visit, from tab {highlighted}");
             return;
         }
-        if (_menu.RefreshStage == 2)
+        if (_menu.RefreshStage == 2 && shown)
         {
             var back = _menu.RefreshReturnTo;
             _rt.Invoke(_setHighlightedIndex, panelsModel, (IntPtr)(&back));
             _menu.RefreshStage = 0;
-            _menu.Refreshed = true;
+            _menu.Refreshes++;
             return;
         }
         if (TabOf(currentTabs[highlighted]) is not { } visibleTab || !_tiles.ContainsKey(visibleTab)) return;
@@ -64,6 +70,9 @@ internal sealed unsafe partial class GameUi
             MakeTextTile(GetChild(buttons, i), _labelOverrides.TryGetValue(visibleModels[i], out var overrideText) ? overrideText : NameText(visibleModels[i]));
             Step($"text tile {visibleTab} {i} done");
         }
+        // The slots are shared by the tabs. One that this tab leaves empty may still carry the label it was given
+        // for a tile of another tab, which then showed as a caption with no tile.
+        for (var i = visibleModels.Length; i < ChildCount(buttons); i++) MakeTextTile(GetChild(buttons, i), null);
     }
 
 
@@ -105,7 +114,11 @@ internal sealed unsafe partial class GameUi
             }
             return;
         }
-        if (text == null) return;
+        if (text == null)
+        {
+            if (ourLabel != IntPtr.Zero && IsActive(GameObject(ourLabel))) SetActive(GameObject(ourLabel), false);
+            return;
+        }
         if (ourLabel == IntPtr.Zero)
         {
             if (!_rt.IsAlive(_labelTemplate)) return;
@@ -114,6 +127,7 @@ internal sealed unsafe partial class GameUi
             SetActive(clone, true);
             ourLabel = _rt.Invoke(_goGetTransform, clone);
         }
+        else if (!IsActive(GameObject(ourLabel))) SetActive(GameObject(ourLabel), true);
         var component = _rt.Invoke(_getComponent, GameObject(ourLabel), _textType);
         if (component == IntPtr.Zero) return;
         if (_rt.ReadString(_rt.Invoke(_getText, component)) != text) _rt.Invoke(_setText, component, _rt.NewString(text));
@@ -216,7 +230,12 @@ internal sealed unsafe partial class GameUi
             MakeOpaque(subtitle);
         }
 
-        if (banner.ImagePath != null && !_bannerTextureFailed && Find(panel, BannerImageName) == IntPtr.Zero)
+        // The picture is made once for each menu. The game unloads course photos when a round starts, which left a
+        // white panel on the way back; a picture that has lost its photo is given a new one.
+        var pictureShown = Find(panel, BannerImageName) != IntPtr.Zero;
+        var photoGone = pictureShown && _rt.IsAlive(_bannerImage) && !_rt.IsAlive(_bannerTexture);
+        if (photoGone) _bannerTexture = IntPtr.Zero;
+        if (banner.ImagePath != null && !_bannerTextureFailed && (!pictureShown || photoGone))
         {
             var fromGame = false;
             if (_bannerTexture == IntPtr.Zero && banner.CoursePhoto)
@@ -234,7 +253,13 @@ internal sealed unsafe partial class GameUi
                 catch (Exception e) { Log.Warn("No course photo for the banner: " + e.Message); }
             }
             if (_bannerTexture == IntPtr.Zero) _bannerTexture = LoadTexture(banner.ImagePath);
-            if (_bannerTexture != IntPtr.Zero)
+            if (_bannerTexture != IntPtr.Zero && photoGone)
+            {
+                _rt.Invoke(_setTexture, _bannerImage, _bannerTexture);
+                var tint = stackalloc float[4] { fromGame ? 0.44f : 1f, fromGame ? 0.46f : 1f, fromGame ? 0.52f : 1f, 1f };
+                _rt.Invoke(_setColor, _bannerImage, (IntPtr)tint);
+            }
+            else if (_bannerTexture != IntPtr.Zero)
             {
                 // A plain new image object, not a copy of a game object: copies carry the menu's animation component,
                 // and screen transitions wait on every one of those.
@@ -257,6 +282,8 @@ internal sealed unsafe partial class GameUi
                 _rt.Invoke(_setSiblingIndex, rect, (IntPtr)(&index));
                 if (image != IntPtr.Zero)
                 {
+                    _rt.Pin(image);
+                    _bannerImage = image;
                     _rt.Invoke(_setTexture, image, _bannerTexture);
                     if (fromGame)
                     {
