@@ -204,6 +204,7 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
                 GuardClubPass();
                 if (_ctx.Game.Id == Pga2K21) GuardScorecardCheck();
             }
+            if (!_active && !_golferOffered && !OwnsGolfer && frame % 15 == 0) OfferSavedGolfer();
             if (!_active) return;
             var is2K21 = _ctx.Game.Id == Pga2K21;
             if (is2K21 && frame % 5 == 0) KeepSeason();
@@ -278,6 +279,34 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
             if (course == null) return;
             _rt.SetReference(entry, "courseId", _rt.NewString(course.Id));
             _ctx.Log.Info("Using local course for " + course.Name);
+        }
+    }
+
+    private bool _golferOffered;
+
+    /// <summary>
+    /// PGA TOUR 2K25: a golfer saved in an earlier session is the player's from the first main menu on. The game
+    /// then tees off with them in a local match as well, where it would otherwise put a stock golfer until
+    /// MyPLAYER or MyCAREER had been opened in the session. Without a saved golfer nothing changes.
+    /// </summary>
+    private void OfferSavedGolfer()
+    {
+        if (!_ctx.Ui.MainMenuReady) return;
+        _golferOffered = true;
+        try
+        {
+            if (!File.Exists(SavePath) || !Resolve()) return;
+            _localSave = LoadSavedPlayer();
+            if (_localSave == IntPtr.Zero) return;
+            _active = true;
+            Prepare();
+            _ctx.Log.Info("Your MyPLAYER golfer is ready for local matches.");
+        }
+        catch (Exception e)
+        {
+            // Opening MyPLAYER or MyCAREER still brings the golfer in, as before.
+            _active = false;
+            _ctx.Log.Warn("The saved golfer was not brought to the menu: " + e.Message);
         }
     }
 

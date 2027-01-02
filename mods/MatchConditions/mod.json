@@ -1,0 +1,8 @@
+{
+  "name": "Match Conditions",
+  "version": "1.0.0",
+  "author": "OpenFairway",
+  "games": ["pga2k25"],
+  "description": "Pick the time of day and the weather for a local match, as you could in 2K23. The game hides both settings on its own courses; this shows them again in Quick Play > SETTINGS and gives the round what they say.",
+  "icon": "Icon_Flag"
+}

@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.0.0 - 2027-01-02
+
+The first 1.0. It closes two of the gaps between PGA TOUR 2K25's offline play and PGA TOUR 2K23's.
+
+### Added: time of day and weather for a local match in PGA TOUR 2K25
+- **Match Conditions**, a new mod, on after installing. PGA TOUR 2K23 let you pick the time of day and the weather
+  for a local match. PGA TOUR 2K25 still has both settings but hides them on the courses that come with the game,
+  so every round there starts at the same hour under the same sky. The mod shows the two rows again.
+- **QUICK PLAY > SETTINGS > CONDITIONS** now has **Time of Day** (Default, Dawn, Morning, Noon, Afternoon, Dusk)
+  and **Weather** (Default, Clear, Light Cloud, Overcast). The choices and the light and sky of the round are the
+  game's own: the mod changes nothing else, and Default keeps the course as it was made.
+- There is no rain. PGA TOUR 2K25's weather setting does not offer it.
+
+### Changed
+- **2K25: your MyPLAYER golfer plays your local matches from the moment the game starts.** Until now Quick Play
+  gave you the game's stock golfer unless you had opened MyPLAYER or MyCAREER earlier in the same session. Offline
+  Career now brings the golfer you saved in when the main menu first shows. If you have never made one, nothing
+  changes.
+
+### Tested
+PGA TOUR 2K25, Steam build 25894776: the two rows on an official course, picked with the mouse and with the
+keyboard; rounds started at Dawn with Clear and at Dusk with Light Cloud; the rows after the game hides them
+again; the saved golfer in the Quick Play lobby and on the first tee straight after starting the game. Not tested:
+a course made in the designer, a match with several players, and a gamepad. PGA TOUR 2K23 and 2K21 get no new
+code in this release.
+
 ## 0.12.0 - 2027-01-02
 
 ### Added: Topgolf and Challenges in PGA TOUR 2K25 ([#4](https://github.com/xk0fe/pga2k-openfairway/issues/4))
