@@ -1,7 +1,7 @@
 <# Developer helper: a real left click at a point inside the game window (client coordinates).
    Refuses to click unless the game window is in the foreground and is the window under that point,
-   so a click can never land in another application. #>
-param([int]$X, [int]$Y)
+   so a click can never land in another application. -HoldMs keeps the button down (hold-to-skip prompts). #>
+param([int]$X, [int]$Y, [int]$HoldMs = 80)
 $NoGameFolder = $true
 . (Join-Path $PSScriptRoot 'game-path.ps1')
 Add-Type @"
@@ -39,6 +39,6 @@ if ([DevMouse]::GetForegroundWindow() -ne $h -or $under -ne $h) {
 [void][DevMouse]::SetCursorPos($pt.X, $pt.Y); Start-Sleep -Milliseconds 250
 [void][DevMouse]::SetCursorPos($pt.X + 2, $pt.Y + 1); Start-Sleep -Milliseconds 250
 if ([DevMouse]::GetForegroundWindow() -ne $h) { "NOT CLICKED: focus changed"; exit 1 }
-[DevMouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
+[DevMouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds $HoldMs
 [DevMouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 "clicked $($pt.X),$($pt.Y)"

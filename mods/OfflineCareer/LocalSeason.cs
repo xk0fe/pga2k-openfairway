@@ -25,8 +25,10 @@ namespace OpenFairway.Mods;
 /// flag is up; with those the round in progress is stored locally as well. The flag is up for that moment.
 ///
 /// The level is the game's own count of experience; it is written to this mod's data folder and given back to
-/// the game at the next start. The game's level rewards are currency and store items, which this project does
-/// not hand out: their notices are not shown, nothing is unlocked, and the balance in the header stays at zero.
+/// the game at the next start. The game's level rewards are currency and store items. With the Offline Pro Shop
+/// mod running they are that mod's business: it keeps the balance and what is owned, and the game's notices for
+/// them are shown. Without it there is nothing behind them, so their notices are not shown, nothing is
+/// unlocked, and the balance in the header stays at zero.
 /// </summary>
 public sealed unsafe partial class OfflineCareer
 {
@@ -59,6 +61,11 @@ public sealed unsafe partial class OfflineCareer
 
     private int _xpKept = -1;        // experience in the file; -1 until it has been read
     private bool _rewardsNoted, _levelScreen;
+    private bool? _shopRunning;
+
+    /// <summary>The Offline Pro Shop mod keeps a balance and the owned items, so level rewards are real with it.</summary>
+    private bool ShopRunning => _shopRunning ??= System.Linq.Enumerable.Any(_ctx.Mods.Installed,
+        m => m.Running && m.Folder.Equals("OfflineShop", StringComparison.OrdinalIgnoreCase));
 
     private bool ResolveSeason()
     {
@@ -127,7 +134,11 @@ public sealed unsafe partial class OfflineCareer
         if (name == null) return;
         TrackRoundSetup(name);
         if (name == HomeScreen) RestoreSeasonResults(Ref(controller, "career"));
-        if (name == "GolferLeveling")
+        if (ShopRunning)
+        {
+            // The shop mod pays for levels and shows the balance.
+        }
+        else if (name == "GolferLeveling")
         {
             _levelScreen = true;
             HoldLevelRewards(controller);
@@ -276,8 +287,8 @@ public sealed unsafe partial class OfflineCareer
 
     // ---- level ---------------------------------------------------------------------------------------------
 
-    /// <summary>The level screen queues a notice for each reward of a new level: currency and store items. Those are
-    /// not given out offline, so the notices are taken off the queue; the experience and the level stay.</summary>
+    /// <summary>The level screen queues a notice for each reward of a new level: currency and store items. Without
+    /// the shop mod those are not given out, so the notices are taken off the queue; the experience and the level stay.</summary>
     private void HoldLevelRewards(IntPtr levelScreen)
     {
         var rewards = Ref(levelScreen, "levelRewards");

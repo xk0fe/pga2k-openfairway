@@ -365,8 +365,8 @@ pointers you got from the runtime; a wrong pointer crashes the game.</div>''')
 
     section('rules', 'Rules', '''
 <ul class="rules">
-<li><b>Offline only.</b> Mods run only when the game was started from the OpenFairway launcher and cannot reach 2K's servers.</li>
-<li><b>Nothing paid.</b> No VC, store items, passes or DLC. Mods that unlock paid content are out of scope and are not accepted.</li>
+<li><b>Never on the official servers.</b> Mods run only when the game was started from the OpenFairway launcher and cannot reach 2K's servers. Players connecting to each other directly is allowed.</li>
+<li><b>Nothing that is sold.</b> No DLC and no passes, in any game. No VC or store items in a game whose servers are running. Where the servers are shut down for good (PGA TOUR 2K21 now, PGA TOUR 2K23 after 12 March 2027), the game's shop may work from a balance kept on the player's PC. Mods that go further are not accepted.</li>
 <li><b>Memory only.</b> Never change, replace or redistribute the game's files, and never share dump output or game assets.</li>
 </ul>''')
     return '\n'.join(sections)

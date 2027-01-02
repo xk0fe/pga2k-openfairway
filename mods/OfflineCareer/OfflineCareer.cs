@@ -33,6 +33,7 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
     private IntPtr _user, _connection, _playerSave, _screens, _settings;
     private IntPtr _localSave;       // the player save this mod keeps for the session
     private bool _active, _broken;
+    private bool _levelGiven;        // 2K21: the kept level was given back to the game at the main menu
 
     /// <summary>The career is on its way in (2K23): the game's "are we online" gate is open until it is through.</summary>
     private bool _gateOpen;
@@ -205,8 +206,16 @@ public sealed unsafe partial class OfflineCareer : IFairwayMod
                 if (_ctx.Game.Id == Pga2K21) GuardScorecardCheck();
             }
             if (!_active && !_golferOffered && !OwnsGolfer && frame % 15 == 0) OfferSavedGolfer();
-            if (!_active) return;
             var is2K21 = _ctx.Game.Id == Pga2K21;
+            if (is2K21 && !_levelGiven && frame % 30 == 0 && _ctx.Ui.MainMenuReady && ResolveSeason())
+            {
+                // The kept level is given back at the first main menu, not only once the career is opened:
+                // the header shows it, and the shop mod pays by it.
+                _levelGiven = true;
+                RestoreLevel();
+                ShowLevel();
+            }
+            if (!_active) return;
             if (is2K21 && frame % 5 == 0) KeepSeason();
             if (frame % 15 != 0) return;
             if (_gateOpen && (DateTime.UtcNow > _gateCloses || _ctx.Ui.IdleScreen?.StartsWith(CareerScreenPrefix, StringComparison.Ordinal) == true))

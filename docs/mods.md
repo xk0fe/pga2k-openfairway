@@ -9,12 +9,15 @@ does, which games it runs in, which kinds of play it affects, and what you can c
 | [Skip Intro Videos](#skip-intro-videos) | On | Yes | Yes | Yes | Starting the game |
 | [Offline Career](#offline-career) | On | Yes | Yes | Yes | MyCAREER; in 2K25 also MyPLAYER and your golfer in local matches |
 | [Offline Progression](#offline-progression) | On | Yes | Yes | Yes | After every round you finish |
+| [Offline Pro Shop](#offline-pro-shop) | On | No | No | Yes | MyPLAYER: the clothing and golf bag shop |
 | [Challenges](#challenges) | On | Yes | No | No | Its own entry on the PLAY tab |
 | [Match Conditions](#match-conditions) | On | Yes | No | No | The local match screen (Quick Play) |
 | [The Climb](#the-climb) | Off | Yes | Yes | Yes | Its own entry on the menu |
 | [Immersive Mode](#immersive-mode) | Off | Yes | Yes | Yes | Rounds on a course, between shots |
 
-All of them work offline only. None of them changes a game file, and none unlocks anything that is sold.
+All of them run with the game cut off from the official servers. None of them changes a game file, and none
+unlocks anything that is sold: no DLC, no passes, and no currency or store items in a game whose servers are
+still running.
 
 **On and off.** Switch mods in the launcher, or with F8 in the game. A change takes effect the next time the game
 starts. The Climb and Immersive Mode are optional extras and are installed switched off. The installer decides on
@@ -65,8 +68,12 @@ The game's own MyCAREER, with the save kept on your PC instead of on the game's 
 
 - In 2K21 the game expects its server to confirm every round, event and season. The mod answers those requests
   on your PC, so the career moves on after a round.
-- Nothing is handed out: the local golfer starts as the game's default golfer, and level rewards that are
-  currency or store items are not given.
+- Nothing is handed out: the local golfer starts as the game's default golfer. In 2K25 and 2K23 level rewards
+  that are currency or store items are not given. In 2K21 they are what the [Offline Pro Shop](#offline-pro-shop)
+  pays, and without that mod they are not given either.
+- In 2K21 a Q-School that is played again is started by the game under the same name. Its old result is no
+  longer carried into the new attempt (until 1.1.0 that made the game report the season as corrupted after a
+  restart).
 - Known limit in 2K21: a round in progress is not offered again after the game is closed. Finish a round in one
   sitting.
 
@@ -84,6 +91,33 @@ Offline Career.
 - **Pace:** three times the normal rate. In `mods\OfflineProgression\data\settings.json`, `"Rate"` changes it
   and `"GolferXp": false` leaves the golfer out.
 - Only experience from playing is given. No VC, store items, tokens, fittings or pass rewards.
+
+## Offline Pro Shop
+
+PGA TOUR 2K21 only. It needs Offline Career.
+
+PGA TOUR 2K21's servers were shut down. The game kept your balance, the list of what you own and every purchase
+on them, so the MyPLAYER shop still shows its clothing and clubs but answers "Connection Required" when you try
+to buy. This mod keeps those three things on your PC instead, and the shop works again.
+
+<p align="center"><img src="images/shop-2k21.jpg" alt="The PGA TOUR 2K21 clothing shop with owned items, prices and the balance in the header" width="760"></p>
+
+- **How you earn:** the way the game always paid. Each golfer level pays currency (the game's own amount, 250)
+  and unlocks that level's items. You level up by playing rounds. The first time the mod runs it pays for the
+  levels you already have.
+- **How you spend:** MyPLAYER > Clothing or Golf Bag, pick an item, PURCHASE or PURCHASE & EQUIP in the game's
+  own prompt. The price comes off your balance and the item is yours. If you cannot afford it, the mod says how
+  much is missing.
+- **Where it shows:** the balance is in the game's header next to your level. After a round the game shows its
+  own "Currency awarded" and "New item unlocked" notices.
+- **What can be bought:** only what the game itself sells for currency. Items that belong to paid content, a
+  sponsor, a rival or the Clubhouse Pass are left as they are.
+- **Where it is kept:** `mods\OfflineShop\data\wallet.json`, on your PC. Nothing is sent anywhere, and the
+  balance cannot be used outside this offline game.
+- It acts in MyPLAYER's shop screens and when a golfer level is reached. It does not change rounds.
+- Not in PGA TOUR 2K23 until its servers close (12 March 2027), and not in PGA TOUR 2K25.
+- Known limits: after a purchase the price in the panel beside a clothing list stays until you move to another
+  item. Buying club parts (shafts and grips) and logos goes through the same prompt but was not tested.
 
 ## Challenges
 

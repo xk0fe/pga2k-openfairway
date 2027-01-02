@@ -13,6 +13,10 @@ namespace OpenFairway.Mods;
 ///
 /// The results are written to this mod's data folder when the career is saved, in the game's own JSON form made by
 /// the game's own JSON library, and put back with the season's own function when the career is loaded.
+///
+/// A result is only kept and put back for an event the season itself marks as complete. A season that is started
+/// over (Q-School after a failed attempt) keeps its id, and a result left from the first attempt would make the game
+/// report the season as corrupted.
 /// </summary>
 public sealed unsafe partial class OfflineCareer
 {
@@ -54,12 +58,18 @@ public sealed unsafe partial class OfflineCareer
             var season = Ref(Ref(career, "activeSeason"), "_season");
             var seasonId = season == IntPtr.Zero ? null : Text(season, "_id");
             if (string.IsNullOrEmpty(seasonId)) return;
+            var complete = CompleteEvents(season);
             var held = HeldResults(season);
-            if (held.Count == 0) return;
             var kept = KeptResults(seasonId);
             var changed = false;
+            foreach (var stale in kept.Keys.Where(k => !complete.Contains(k)).ToList())
+            {
+                kept.Remove(stale);
+                changed = true;
+            }
             foreach (var (eventIndex, card) in held)
             {
+                if (!complete.Contains(eventIndex)) continue;
                 var none = 0;   // Formatting.None; no settings
                 var json = _rt.ReadString(_rt.Invoke(_serialize, IntPtr.Zero, card, (IntPtr)(&none), IntPtr.Zero));
                 if (string.IsNullOrEmpty(json) || json.Contains('\n')) continue;
@@ -94,11 +104,12 @@ public sealed unsafe partial class OfflineCareer
             var kept = KeptResults(seasonId);
             if (kept.Count == 0) return;
             var held = HeldResults(season);
+            var complete = CompleteEvents(season);
             var add = IntPtr.Zero;
             var restored = 0;
             foreach (var (eventIndex, json) in kept)
             {
-                if (held.Any(h => h.EventIndex == eventIndex)) continue;
+                if (!complete.Contains(eventIndex) || held.Any(h => h.EventIndex == eventIndex)) continue;
                 var card = _rt.Invoke(_deserialize, IntPtr.Zero, _rt.NewString(json), _eventCardType, IntPtr.Zero);
                 if (card == IntPtr.Zero) continue;
                 if (add == IntPtr.Zero) add = _rt.FindMethod(_rt.GetClass(season), "AddCachedEventCards", 1);
@@ -132,6 +143,23 @@ public sealed unsafe partial class OfflineCareer
         _keptSeason = seasonId;
         _keptResults = kept;
         return kept;
+    }
+
+    /// <summary>The indexes of the events the season marks as complete.</summary>
+    private HashSet<int> CompleteEvents(IntPtr season)
+    {
+        const int completeState = 2;   // the game's EventState.Complete
+        var done = new HashSet<int>();
+        var events = Ref(season, "events");
+        if (events == IntPtr.Zero) return done;
+        var count = Number(events, "_size");
+        var entries = _rt.ReadArray(Ref(events, "_items"));
+        for (var i = 0; i < count && i < entries.Length; i++)
+        {
+            foreach (var entry in new[] { entries[i], Ref(entries[i], "altEvent") })
+                if (entry != IntPtr.Zero && Number(entry, "state") == completeState) done.Add(Number(entry, "eventIndex"));
+        }
+        return done;
     }
 
     /// <summary>The results the season holds in memory: its dictionary of event index to event card.</summary>

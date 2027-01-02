@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.1.0 - 2027-01-02
+
+### Added: the MyPLAYER shop in PGA TOUR 2K21
+- **Offline Pro Shop**, a new mod for PGA TOUR 2K21, on after installing. The game's servers are shut down, and
+  the balance, the list of what you own and every purchase lived on them. The mod keeps all three on your PC, so
+  the shop's clothing and clubs can be bought again.
+- You earn the way the game always paid: each golfer level pays 250 (the game's own amount) and unlocks that
+  level's items. The levels you already have are paid the first time the mod runs.
+- You spend in MyPLAYER > Clothing and Golf Bag, with the game's own PURCHASE and PURCHASE & EQUIP.
+- Only what the game sells for currency can be bought. Paid content, sponsor, rival and Clubhouse Pass items are
+  left alone.
+
+### Changed: the ground rules
+- **Rule 4** is now about what is sold. DLC and passes stay untouched in every game. Currency and store items stay
+  untouched in a game whose servers run. Where the servers are shut down for good, the shop may work from a
+  balance kept on the player's PC: PGA TOUR 2K21 now, PGA TOUR 2K23 after 12 March 2027, not PGA TOUR 2K25.
+- **Rule 3** now says "never on the official servers" instead of "offline only". Players connecting to each
+  other directly is allowed. Nothing for that is in this release; [docs/multiplayer.md](docs/multiplayer.md)
+  says what was found and what comes next.
+
+### Fixed
+- **2K21 career: "This season failed to advance, and may be corrupted."** When Q-School is played again after it
+  ended (for example because you did not get through), the game starts it under the same season name, and after the
+  next restart Offline Career put the first attempt's result into the new one. The game then offered to end the
+  season. A kept result is now only put back for an event the season itself marks as finished.
+- **2K21: the header showed level 0** until the career had been opened. The level kept from earlier sessions is
+  now shown from the first menu.
+
+### Tested
+PGA TOUR 2K21, Steam build 20239485, from the installed package on a fresh profile: no balance and the "not enough
+currency" message; a career round that reached level 3, with the game's own "Currency awarded" and "New item
+unlocked" notices; 500 paid; clothing bought and bought-and-equipped with the mouse; balance, owned items, level
+and season points after restarts; the shop before and after the career was opened in a session; Q-School
+finished, started again and the game restarted, with no alert. Also checked in a development build: buying drivers,
+and the first payment for levels a player already has. Not tested: club parts (shafts, grips) and logos, and a
+gamepad. PGA TOUR 2K23 and 2K25 get no new code in this release; the installed package was started in each and
+reached the menu with a clean log.
+
 ## 1.0.0 - 2027-01-02
 
 The first 1.0. It closes two of the gaps between PGA TOUR 2K25's offline play and PGA TOUR 2K23's.

@@ -1,0 +1,10 @@
+{
+  "name": "Offline Pro Shop",
+  "version": "1.0.0",
+  "author": "OpenFairway",
+  "openfairway": "1.0.0",
+  "games": ["pga2k21"],
+  "requires": ["OfflineCareer"],
+  "description": "PGA TOUR 2K21's own MyPLAYER shop, working offline now that the game's servers are shut down. Each golfer level pays currency and unlocks its items, as the game always did; spend it on the game's clothing and clubs. The balance and what you own are kept on this PC.",
+  "icon": "SkillIcon"
+}

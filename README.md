@@ -13,7 +13,7 @@ An offline launcher and mod manager for PGA TOUR 2K25, 2K23 and 2K21.</p>
 <p align="center"><img src="docs/images/launcher.jpg" alt="The OpenFairway launcher" width="760"></p>
 
 OpenFairway is an unofficial community project. It is not affiliated with 2K, HB Studios or the PGA TOUR. It runs
-inside your own copy of the game, offline only, and unlocks nothing that is sold.
+inside your own copy of the game, cut off from the official servers, and unlocks nothing that is sold.
 
 ## Install
 
@@ -53,6 +53,7 @@ The pictures are from PGA TOUR 2K25.
 | MyPLAYER and MyCAREER | Yes | Yes | Yes |
 | Local rounds, training, course designer | Yes | Yes | Yes |
 | Offline progression | MyPLAYER and equipment | Local XP | Local XP |
+| MyPLAYER shop | No | No | Yes, with a balance kept on your PC |
 | Topgolf | Yes, local matches | Yes, local matches | Not in this game |
 | Challenges | Yes | Not in this game | Not in this game |
 
@@ -66,6 +67,7 @@ OpenFairway is a set of mods, and these come with it:
 | Skip Intro Videos | On | Gets you to the title screen in seconds. |
 | Offline Career | On | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer, who plays your local matches too. |
 | Offline Progression | On | Rounds earn XP at 3x pace. |
+| Offline Pro Shop | On | The MyPLAYER shop, working again now that the game's servers are gone. PGA TOUR 2K21 only. |
 | Challenges | On | The game's challenges, offline. PGA TOUR 2K25 only. |
 | Match Conditions | On | Time of day and weather for a local match. PGA TOUR 2K25 only. |
 | The Climb | Off | A custom offline career, from club amateur to the World Tour. |
@@ -147,9 +149,14 @@ The three games share most of their HB Studios code, so supporting another one i
    uninstaller removes exactly those.
 2. **No protection is touched.** The licence check, Steam wrapper and anti-tamper stay intact. OpenFairway talks to
    the game only through the runtime functions the game itself exports.
-3. **Offline only.** The platform first blocks the game's connection to the official servers and checks that it
-   worked. If it did not, the platform stays inactive. Mods never run in an official online mode.
-4. **Nothing paid is unlocked.** No currency, store items, passes or DLC. Mods that do this will not be accepted.
+3. **Never on the official servers.** The platform first blocks the game's connection to the official servers and
+   checks that it worked. If it did not, the platform stays inactive. Mods never run in an official online mode.
+   Players connecting to each other directly, with the game still cut off from those servers, is allowed; see
+   [Playing with others](docs/multiplayer.md) for where that stands.
+4. **Nothing that is sold is unlocked.** No DLC and no passes, in any game. No currency or store items in a game
+   whose servers are running. Once a game's servers are shut down for good, its shop may work again from a balance
+   kept on the player's PC and earned by playing: that is PGA TOUR 2K21 now, and PGA TOUR 2K23 after its servers
+   close on 12 March 2027. It is not PGA TOUR 2K25. Mods that go further will not be accepted.
 5. **Original code only.** This repository holds no game code, assets, decompiled output or server files.
 
 Using mods may still breach the game's terms of service and can put an online account at risk. Use OpenFairway
