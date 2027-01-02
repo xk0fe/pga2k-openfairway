@@ -15,16 +15,17 @@ The first 1.0. It closes two of the gaps between PGA TOUR 2K25's offline play an
 
 ### Changed
 - **2K25: your MyPLAYER golfer plays your local matches from the moment the game starts.** Until now Quick Play
-  gave you the game's stock golfer unless you had opened MyPLAYER or MyCAREER earlier in the same session. Offline
-  Career now brings the golfer you saved in when the main menu first shows. If you have never made one, nothing
-  changes.
+  and Topgolf gave you the game's stock golfer unless you had opened MyPLAYER or MyCAREER earlier in the same
+  session. Offline Career now brings the golfer you saved in when the main menu first shows. If you have never
+  made one, nothing changes.
 
 ### Tested
-PGA TOUR 2K25, Steam build 25894776: the two rows on an official course, picked with the mouse and with the
-keyboard; rounds started at Dawn with Clear and at Dusk with Light Cloud; the rows after the game hides them
-again; the saved golfer in the Quick Play lobby and on the first tee straight after starting the game. Not tested:
-a course made in the designer, a match with several players, and a gamepad. PGA TOUR 2K23 and 2K21 get no new
-code in this release.
+PGA TOUR 2K25, Steam build 25894776, from the installed package: the two rows on an official course, picked with
+the mouse and with the keyboard; rounds started at Dawn with Clear, at Dawn with Overcast and at Dusk with Light
+Cloud; the rows after the game hides them again; the saved golfer in the Quick Play and Topgolf lobbies and on the
+first tee, straight after starting the game. Not tested: a course made in the designer, a match with several
+players, and a gamepad. PGA TOUR 2K23 and 2K21 get no new code in this release; the installed package was
+started in each and reached the menu with a clean log.
 
 ## 0.12.0 - 2027-01-02
 

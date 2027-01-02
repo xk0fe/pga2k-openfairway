@@ -57,9 +57,9 @@ The game's own MyCAREER, with the save kept on your PC instead of on the game's 
 | Season points and player level kept between sessions | In the save | In the save | Yes, kept by the mod |
 
 - It acts in MyCAREER, and in 2K25 in MyPLAYER. Local rounds and the other modes do not need it.
-- **2K25:** once you have made a golfer in MyPLAYER, Quick Play tees off with that golfer from the moment the
-  game starts. Without one the game gives you its stock golfer, as before. CHANGE GOLFER in the lobby still
-  lets you pick somebody else.
+- **2K25:** once you have made a golfer in MyPLAYER, Quick Play and Topgolf tee off with that golfer from the
+  moment the game starts. Without one the game gives you its stock golfer, as before. CHANGE GOLFER in the
+  Quick Play lobby still lets you pick somebody else.
 
 <p align="center"><img src="images/match-golfer.jpg" alt="The Quick Play lobby with the game's stock golfer and with your MyPLAYER golfer" width="860"></p>
 
