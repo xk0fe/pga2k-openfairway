@@ -64,9 +64,10 @@ OpenFairway is a set of mods, and these come with it:
 |---|---|---|
 | Offline Main Menu | On | The offline menu and the in-game mod manager (F8). |
 | Skip Intro Videos | On | Gets you to the title screen in seconds. |
-| Offline Career | On | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer. |
+| Offline Career | On | MyCAREER with a local save. In 2K25 also MyPLAYER with a local golfer, who plays your local matches too. |
 | Offline Progression | On | Rounds earn XP at 3x pace. |
 | Challenges | On | The game's challenges, offline. PGA TOUR 2K25 only. |
+| Match Conditions | On | Time of day and weather for a local match. PGA TOUR 2K25 only. |
 | The Climb | Off | A custom offline career, from club amateur to the World Tour. |
 | Immersive Mode | Off | Walk or drive a golf cart to your ball after each shot. |
 

@@ -7,9 +7,10 @@ does, which games it runs in, which kinds of play it affects, and what you can c
 |---|---|---|---|---|---|
 | [Offline Main Menu](#offline-main-menu) | On | Yes | Yes | Yes | The main menu, and F8 anywhere |
 | [Skip Intro Videos](#skip-intro-videos) | On | Yes | Yes | Yes | Starting the game |
-| [Offline Career](#offline-career) | On | Yes | Yes | Yes | MyCAREER; in 2K25 also MyPLAYER |
+| [Offline Career](#offline-career) | On | Yes | Yes | Yes | MyCAREER; in 2K25 also MyPLAYER and your golfer in local matches |
 | [Offline Progression](#offline-progression) | On | Yes | Yes | Yes | After every round you finish |
 | [Challenges](#challenges) | On | Yes | No | No | Its own entry on the PLAY tab |
+| [Match Conditions](#match-conditions) | On | Yes | No | No | The local match screen (Quick Play) |
 | [The Climb](#the-climb) | Off | Yes | Yes | Yes | Its own entry on the menu |
 | [Immersive Mode](#immersive-mode) | Off | Yes | Yes | Yes | Rounds on a course, between shots |
 
@@ -52,9 +53,16 @@ The game's own MyCAREER, with the save kept on your PC instead of on the game's 
 |---|---|---|---|
 | MyCAREER with a local save | Yes | Yes | Yes |
 | MyPLAYER: create and edit a local golfer | Yes | The game's own | The game's own |
+| Your MyPLAYER golfer in local matches | Yes | The game's own | The game's own |
 | Season points and player level kept between sessions | In the save | In the save | Yes, kept by the mod |
 
 - It acts in MyCAREER, and in 2K25 in MyPLAYER. Local rounds and the other modes do not need it.
+- **2K25:** once you have made a golfer in MyPLAYER, Quick Play and Topgolf tee off with that golfer from the
+  moment the game starts. Without one the game gives you its stock golfer, as before. CHANGE GOLFER in the
+  Quick Play lobby still lets you pick somebody else.
+
+<p align="center"><img src="images/match-golfer.jpg" alt="The Quick Play lobby with the game's stock golfer and with your MyPLAYER golfer" width="860"></p>
+
 - In 2K21 the game expects its server to confirm every round, event and season. The mod answers those requests
   on your PC, so the career moves on after a round.
 - Nothing is handed out: the local golfer starts as the game's default golfer, and level rewards that are
@@ -94,6 +102,24 @@ The Challenges mod lists them by course instead and starts them through the game
   your copy of the game does not have.
 
 It acts only in the challenges it starts. While one is running, Immersive Mode stays out of it.
+
+## Match Conditions
+
+PGA TOUR 2K25 only.
+
+In PGA TOUR 2K23 you picked the time of day and the weather for a local match. PGA TOUR 2K25 still has both
+settings, but it hides them on the courses that come with the game, so every round there starts at the same hour
+under the same sky. This mod shows them again.
+
+<p align="center"><img src="images/match-settings.jpg" alt="The match settings without and with Time of Day and Weather" width="860"></p>
+
+- **QUICK PLAY > SETTINGS > CONDITIONS** has **Time of Day** (Default, Dawn, Morning, Noon, Afternoon, Dusk) and
+  **Weather** (Default, Clear, Light Cloud, Overcast). Default keeps the course as it was made.
+- The choices, and the light and sky of the round, are the game's own. The mod only brings the two rows back.
+- There is no rain. PGA TOUR 2K25's weather setting does not offer it.
+- It acts on the local match screen. MyCAREER, Topgolf and challenges keep the conditions the game gives them.
+
+<p align="center"><img src="images/match-conditions.jpg" alt="The same tee at the course default, at dawn and at dusk" width="860"></p>
 
 ## The Climb
 
